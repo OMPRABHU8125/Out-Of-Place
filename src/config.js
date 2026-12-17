@@ -104,7 +104,7 @@
 
     // Stage 7: Endless wave & difficulty progression
     WAVES: {
-      WAVE_DURATION: 10.0,
+      WAVE_DURATION: 5.0,
       BREAK_DURATION: 3.0,
       BASE_MAX_ACTIVE: 14,
       POPULATION_LINEAR_GROWTH: 3.5,
@@ -127,6 +127,14 @@
         3: 5,
         4: 7,
       },
+    },
+
+    // Stage 9: Scoring & local persistence
+    SCORING: {
+      POINTS_PER_SECOND: 10,
+      POINTS_PER_KILL: 50,
+      HIGH_SCORE_STORAGE_KEY: 'one_more_try_high_score_v1',
+      SETTINGS_STORAGE_KEY: 'one_more_try_settings_v1',
     },
 
     // Stage 1: Clean modern city palette

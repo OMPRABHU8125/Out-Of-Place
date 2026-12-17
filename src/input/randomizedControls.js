@@ -16,7 +16,7 @@
     const cfg = config.CONTROLS;
     const remapInterval = cfg.REMAP_INTERVAL;
     const warningDuration = cfg.WARNING_DURATION;
-    const disableRandomization = Boolean(cfg.DISABLE_RANDOMIZATION);
+    let disableRandomization = Boolean(cfg.DISABLE_RANDOMIZATION);
 
     let currentMapping = { ...DEFAULT_MAPPING };
     let timeUntilRemap = remapInterval;
@@ -117,11 +117,23 @@
       paused = Boolean(value);
     }
 
+    function setDisabled(value) {
+      disableRandomization = Boolean(value);
+      if (disableRandomization) {
+        currentMapping = { ...DEFAULT_MAPPING };
+      }
+      timeUntilRemap = remapInterval;
+    }
+
     return {
       update,
       reset,
       remapNow,
       setPaused,
+      setDisabled,
+      isDisabled: function () {
+        return disableRandomization;
+      },
       isPaused: function () {
         return paused;
       },

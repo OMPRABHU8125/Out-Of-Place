@@ -3,12 +3,48 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tangled Survivor — City Foundation</title>
+  <title>One More Try</title>
   <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
   <main id="game-container" aria-label="City environment viewport">
     <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <section id="game-hud" class="game-hud is-hidden" aria-label="Game status HUD">
+      <div class="hud-panel">
+        <div class="hud-health-row">
+          <span class="hud-label">HP</span>
+          <div class="hud-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+            <div id="hud-health-fill" class="hud-health-fill"></div>
+          </div>
+          <span id="hud-health-text" class="hud-value">100 / 100</span>
+        </div>
+
+        <div class="hud-stats-grid">
+          <div class="hud-stat">
+            <span class="hud-label">WAVE</span>
+            <span id="hud-wave" class="hud-value">1</span>
+          </div>
+          <div class="hud-stat">
+            <span id="hud-wave-timer-label" class="hud-label">WAVE TIME</span>
+            <span id="hud-wave-timer" class="hud-value">01:00</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">SURVIVAL</span>
+            <span id="hud-survival-timer" class="hud-value">00:00</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">KILLS</span>
+            <span id="hud-kills" class="hud-value">0</span>
+          </div>
+          <div class="hud-stat">
+            <span class="hud-label">SCORE</span>
+            <span id="hud-score" class="hud-value hud-accent">0</span>
+          </div>
+        </div>
+      </div>
+    </section>
 
     <aside id="controls-guide" class="controls-guide is-hidden" aria-label="Active movement key mapping">
       <div class="controls-header">
@@ -24,10 +60,16 @@
       </div>
     </aside>
 
-    <section id="survivor-select-overlay" class="select-overlay" aria-label="Choose your survivor">
+    <!-- Main Menu & Survivor Selection -->
+    <section id="survivor-select-overlay" class="select-overlay" aria-label="Main Menu">
       <div class="select-panel">
-        <h1 class="select-title">TANGLED SURVIVOR</h1>
-        <p class="select-subtitle">Choose your survivor to enter the city</p>
+        <h1 class="select-title">ONE MORE TRY</h1>
+        <p class="select-subtitle">Survive the outbreak. Master the shifting controls.</p>
+
+        <div class="highscore-banner">
+          <span class="highscore-label">HIGH SCORE</span>
+          <span id="menu-high-score" class="highscore-value">0</span>
+        </div>
 
         <div class="survivor-options" role="radiogroup" aria-label="Survivor character">
           <button type="button" class="survivor-card is-selected" data-gender="male" aria-pressed="true">
@@ -41,7 +83,81 @@
           </button>
         </div>
 
-        <button type="button" id="start-game-btn" class="start-btn">ENTER CITY</button>
+        <div class="menu-actions">
+          <button type="button" id="start-game-btn" class="start-btn">PLAY</button>
+          <button type="button" id="settings-btn" class="secondary-btn">SETTINGS</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Settings Modal -->
+    <section id="settings-overlay" class="select-overlay is-hidden" aria-label="Settings">
+      <div class="select-panel modal-panel">
+        <h2 class="modal-title">SETTINGS</h2>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <span class="setting-name">Randomized Controls (10s)</span>
+            <button type="button" id="setting-random-controls" class="toggle-btn" aria-pressed="true">ON</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-name">Show Aiming Line</span>
+            <button type="button" id="setting-aim-line" class="toggle-btn" aria-pressed="true">ON</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-name">Local High Score</span>
+            <button type="button" id="setting-reset-highscore" class="danger-btn">RESET</button>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button type="button" id="settings-back-btn" class="start-btn">BACK</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Menu -->
+    <section id="pause-overlay" class="select-overlay is-hidden" aria-label="Pause Menu">
+      <div class="select-panel modal-panel">
+        <h2 class="modal-title">PAUSED</h2>
+        <p class="select-subtitle">Press Escape to resume</p>
+        <div class="menu-actions-stack">
+          <button type="button" id="pause-resume-btn" class="start-btn">RESUME</button>
+          <button type="button" id="pause-restart-btn" class="secondary-btn">RESTART</button>
+          <button type="button" id="pause-menu-btn" class="secondary-btn">MAIN MENU</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Screen -->
+    <section id="gameover-overlay" class="select-overlay is-hidden" aria-label="Game Over">
+      <div class="select-panel modal-panel">
+        <h2 class="modal-title gameover-title">GAME OVER</h2>
+        <div id="gameover-record-badge" class="record-badge is-hidden">NEW HIGH SCORE!</div>
+
+        <div class="results-grid">
+          <div class="result-row">
+            <span class="result-label">SURVIVAL TIME</span>
+            <span id="gameover-time" class="result-value">00:00</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">ZOMBIES KILLED</span>
+            <span id="gameover-kills" class="result-value">0</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">FINAL SCORE</span>
+            <span id="gameover-score" class="result-value hud-accent">0</span>
+          </div>
+          <div class="result-row">
+            <span class="result-label">HIGHEST SCORE</span>
+            <span id="gameover-highscore" class="result-value">0</span>
+          </div>
+        </div>
+
+        <div class="menu-actions">
+          <button type="button" id="retry-btn" class="start-btn">RETRY</button>
+          <button type="button" id="gameover-menu-btn" class="secondary-btn">MAIN MENU</button>
+        </div>
       </div>
     </section>
   </main>
@@ -53,6 +169,7 @@
   <script defer src="src/input/randomizedControls.js"></script>
   <script defer src="src/waves/waveManager.js"></script>
   <script defer src="src/progression/visualProgression.js"></script>
+  <script defer src="src/scoring/scoreManager.js"></script>
   <script defer src="src/ai/zombieNavigation.js"></script>
   <script defer src="src/entities/zombieManager.js"></script>
   <script defer src="src/camera/viewportCamera.js"></script>

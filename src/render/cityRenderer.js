@@ -96,7 +96,9 @@
           Game.CombatRenderer.drawPickups(ctx, combatState.pickups);
         }
         if (combatState.weaponSystem && !combatState.isGameOver && !(visualState && visualState.isTransitioning)) {
-          Game.CombatRenderer.drawAimLine(ctx, combatState.weaponSystem.getAimLine(), config);
+          if (combatState.showAimLine !== false) {
+            Game.CombatRenderer.drawAimLine(ctx, combatState.weaponSystem.getAimLine(), config);
+          }
           Game.CombatRenderer.drawProjectiles(ctx, combatState.weaponSystem.getProjectiles(), config);
         }
         if (combatState.pickupEffects) {
@@ -110,9 +112,6 @@
         }
         if (combatState.waveState && !combatState.isGameOver && !(visualState && visualState.isTransitioning)) {
           Game.CombatRenderer.drawWaveBreakBanner(ctx, camState, combatState.waveState);
-        }
-        if (combatState.isGameOver) {
-          Game.CombatRenderer.drawGameOverOverlay(ctx, camState);
         }
       }
     }

@@ -215,3 +215,254 @@ body {
   color: #eef2f5;
   font-family: monospace;
 }
+
+.is-hidden {
+  display: none !important;
+}
+
+/* Pixel-art UI extensions for Stage 9 */
+.select-panel,
+.controls-guide,
+.hud-panel {
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.highscore-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #141a22;
+  border: 2px solid #3c4859;
+  padding: 8px 14px;
+  margin-bottom: 18px;
+}
+
+.highscore-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #9aa7b8;
+}
+
+.highscore-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: #e5b94c;
+}
+
+.menu-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.menu-actions-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.secondary-btn {
+  background: #2b3646;
+  color: #e6ecf2;
+  border: 2px solid #4c5b6e;
+  padding: 10px 22px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.secondary-btn:hover {
+  background: #364457;
+  border-color: #7c90a8;
+}
+
+.modal-panel {
+  min-width: 340px;
+}
+
+.modal-title {
+  font-size: 22px;
+  letter-spacing: 2px;
+  margin-bottom: 14px;
+  color: #e5b94c;
+}
+
+.gameover-title {
+  color: #f25f5c;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 22px;
+  text-align: left;
+}
+
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  background: #232c38;
+  border: 1px solid #3c4859;
+  padding: 10px 12px;
+}
+
+.setting-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: #e6ecf2;
+}
+
+.toggle-btn {
+  min-width: 60px;
+  padding: 6px 10px;
+  border: 2px solid #4c5b6e;
+  background: #2b3646;
+  color: #9aa7b8;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.toggle-btn.is-on {
+  border-color: #2eb866;
+  background: #1f4d34;
+  color: #8effb3;
+}
+
+.danger-btn {
+  min-width: 68px;
+  padding: 6px 10px;
+  border: 2px solid #a83c3a;
+  background: #472022;
+  color: #ff9c99;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.danger-btn:hover {
+  background: #61292c;
+}
+
+.game-hud {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.hud-panel {
+  background: rgba(18, 24, 32, 0.88);
+  border: 2px solid #3c4859;
+  padding: 10px 12px;
+  min-width: 248px;
+  color: #e6ecf2;
+}
+
+.hud-health-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.hud-health-bar {
+  flex: 1;
+  height: 12px;
+  background: #141a22;
+  border: 1px solid #4c5b6e;
+}
+
+.hud-health-fill {
+  width: 100%;
+  height: 100%;
+  background: #2eb866;
+  transition: width 0.08s linear, background-color 0.15s ease;
+}
+
+.hud-health-fill.is-low {
+  background: #e04848;
+}
+
+.hud-health-fill.is-mid {
+  background: #e5b94c;
+}
+
+.hud-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: 8px 14px;
+}
+
+.hud-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hud-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #9aa7b8;
+}
+
+.hud-value {
+  font-size: 13px;
+  font-weight: 700;
+  color: #eef2f5;
+}
+
+.hud-accent {
+  color: #e5b94c;
+}
+
+.record-badge {
+  display: inline-block;
+  background: #3d3115;
+  border: 1px solid #e5b94c;
+  color: #e5b94c;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+
+.results-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.result-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #232c38;
+  border: 1px solid #3c4859;
+  padding: 8px 12px;
+}
+
+.result-label {
+  font-size: 12px;
+  font-weight: 700;
+  color: #9aa7b8;
+}
+
+.result-value {
+  font-size: 14px;
+  font-weight: 700;
+  color: #eef2f5;
+}

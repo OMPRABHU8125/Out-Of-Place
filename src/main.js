@@ -17,6 +17,7 @@
     const renderer = Game.CityRenderer.create(config);
     const player = Game.Player.create(config);
     const input = Game.Player.createInputTracker(canvas);
+    const randomizedControls = Game.RandomizedControls.create(config);
     const weaponSystem = Game.WeaponSystem.create(config);
     const pickupManager = Game.PickupManager.create(config);
     const zombieManager = Game.ZombieManager.create(config, layout, solidObstacles, {
@@ -29,6 +30,50 @@
     let isGameOver = false;
     let selectedGender = 'male';
     let lastTimestamp = 0;
+    let remapFlashTimer = 0;
+
+    const controlsGuideEl = document.getElementById('controls-guide');
+    const controlsCountdownEl = document.getElementById('controls-countdown');
+    const controlsWarningEl = document.getElementById('controls-warning');
+    const keyDirEls = {
+      w: document.querySelector('[data-key-dir="w"]'),
+      a: document.querySelector('[data-key-dir="a"]'),
+      s: document.querySelector('[data-key-dir="s"]'),
+      d: document.querySelector('[data-key-dir="d"]'),
+    };
+    const DIR_LABELS = {
+      up: '↑ U',
+      down: '↓ D',
+      left: '← L',
+      right: '→ R',
+    };
+
+    function syncControlsGuide(state) {
+      if (!controlsGuideEl) return;
+
+      const mapping = state.mapping;
+      const keys = ['w', 'a', 's', 'd'];
+      for (let i = 0; i < keys.length; i++) {
+        const k = keys[i];
+        if (keyDirEls[k] && mapping[k]) {
+          keyDirEls[k].textContent = DIR_LABELS[mapping[k]] || mapping[k];
+        }
+      }
+
+      if (controlsCountdownEl) {
+        controlsCountdownEl.textContent = `${Math.max(0, state.secondsRemaining).toFixed(1)}s`;
+      }
+
+      controlsGuideEl.classList.toggle('is-warning', Boolean(state.isWarning));
+      controlsGuideEl.classList.toggle('is-remapped', remapFlashTimer > 0 && !state.isWarning);
+
+      if (controlsWarningEl) {
+        controlsWarningEl.classList.toggle('is-hidden', !state.isWarning);
+        if (state.isWarning) {
+          controlsWarningEl.textContent = `CONTROLS SWAP IN ${Math.max(0, state.secondsRemaining).toFixed(1)}s!`;
+        }
+      }
+    }
 
     function syncCanvasSize() {
       const rect = canvas.getBoundingClientRect();
@@ -89,6 +134,17 @@
       const dt = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, 0.05) : 0;
       lastTimestamp = timestamp;
 
+      if (remapFlashTimer > 0) {
+        remapFlashTimer = Math.max(0, remapFlashTimer - dt);
+      }
+
+      const ctrlState = randomizedControls.update(dt);
+      if (ctrlState.remapped) {
+        input.setKeyMapping(ctrlState.mapping);
+        remapFlashTimer = 0.6;
+      }
+      syncControlsGuide(ctrlState);
+
       player.update(dt, input, solidObstacles, layout.playableBounds);
       zombieManager.resolvePlayerCollision(player);
       zombieManager.update(dt, player);
@@ -124,12 +180,25 @@
       if (overlay) overlay.classList.add('is-hidden');
 
       isGameOver = false;
+      remapFlashTimer = 0;
       player.setGender(selectedGender);
       player.resetPosition();
       weaponSystem.reset();
       pickupManager.reset();
       zombieManager.reset(player);
       input.clear();
+
+      const initialMapping = randomizedControls.reset();
+      input.setKeyMapping(initialMapping);
+      if (controlsGuideEl) {
+        controlsGuideEl.classList.remove('is-hidden');
+      }
+      syncControlsGuide({
+        remapped: false,
+        isWarning: false,
+        secondsRemaining: randomizedControls.getTimeRemaining(),
+        mapping: initialMapping,
+      });
 
       const center = player.getCenter();
       syncCanvasSize();
@@ -188,6 +257,7 @@
       camera,
       renderer,
       player,
+      randomizedControls,
       weaponSystem,
       pickupManager,
       zombieManager,

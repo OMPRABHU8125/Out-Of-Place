@@ -126,3 +126,92 @@ body {
 .start-btn:hover {
   background: #f0c862;
 }
+
+.controls-guide {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 5;
+  background: rgba(18, 24, 32, 0.86);
+  border: 2px solid #3c4859;
+  padding: 8px 12px;
+  color: #e6ecf2;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  pointer-events: none;
+  min-width: 178px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.controls-guide.is-hidden {
+  display: none;
+}
+
+.controls-guide.is-warning {
+  border-color: #f25f5c;
+  background: rgba(46, 20, 24, 0.9);
+}
+
+.controls-guide.is-remapped {
+  border-color: #e5b94c;
+}
+
+.controls-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.8px;
+  color: #9aa7b8;
+  margin-bottom: 6px;
+}
+
+.controls-countdown {
+  font-family: monospace;
+  font-size: 12px;
+  color: #e6ecf2;
+}
+
+.controls-guide.is-warning .controls-countdown {
+  color: #ff8f8c;
+}
+
+.controls-warning {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  color: #ff8f8c;
+  text-align: center;
+  margin-bottom: 6px;
+}
+
+.controls-warning.is-hidden {
+  display: none;
+}
+
+.controls-keys {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 5px;
+}
+
+.key-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #232c38;
+  border: 1px solid #3c4859;
+  padding: 3px 7px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.key-cap {
+  color: #e5b94c;
+  font-family: monospace;
+}
+
+.key-dir {
+  color: #eef2f5;
+  font-family: monospace;
+}

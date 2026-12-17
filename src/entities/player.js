@@ -4,11 +4,18 @@
   const Game = (global.TangledGame = global.TangledGame || {});
 
   function createInputTracker(targetCanvas) {
-    const held = {
-      up: false,
-      down: false,
-      left: false,
-      right: false,
+    const heldKeys = {
+      w: false,
+      a: false,
+      s: false,
+      d: false,
+    };
+
+    let keyMapping = {
+      w: 'up',
+      a: 'left',
+      s: 'down',
+      d: 'right',
     };
 
     const mouse = {
@@ -21,17 +28,27 @@
       const code = e.code;
       const key = e.key ? e.key.toLowerCase() : '';
 
-      if (code === 'KeyW' || key === 'w') held.up = isDown;
-      else if (code === 'KeyS' || key === 's') held.down = isDown;
-      else if (code === 'KeyA' || key === 'a') held.left = isDown;
-      else if (code === 'KeyD' || key === 'd') held.right = isDown;
+      if (code === 'KeyW' || key === 'w') heldKeys.w = isDown;
+      else if (code === 'KeyS' || key === 's') heldKeys.s = isDown;
+      else if (code === 'KeyA' || key === 'a') heldKeys.a = isDown;
+      else if (code === 'KeyD' || key === 'd') heldKeys.d = isDown;
     }
 
     function clear() {
-      held.up = false;
-      held.down = false;
-      held.left = false;
-      held.right = false;
+      heldKeys.w = false;
+      heldKeys.a = false;
+      heldKeys.s = false;
+      heldKeys.d = false;
+    }
+
+    function setKeyMapping(mapping) {
+      if (!mapping) return;
+      keyMapping = {
+        w: mapping.w,
+        a: mapping.a,
+        s: mapping.s,
+        d: mapping.d,
+      };
     }
 
     global.addEventListener('keydown', (e) => {
@@ -62,13 +79,22 @@
     mouseTarget.addEventListener('mousemove', updateMouseFromEvent);
 
     return {
-      getMoveVector: function () {
+      getMoveVector: function (overrideMapping) {
+        const map = overrideMapping || keyMapping;
         let x = 0;
         let y = 0;
-        if (held.left) x -= 1;
-        if (held.right) x += 1;
-        if (held.up) y -= 1;
-        if (held.down) y += 1;
+
+        const keys = ['w', 'a', 's', 'd'];
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i];
+          if (!heldKeys[k]) continue;
+
+          const dir = map[k];
+          if (dir === 'left') x -= 1;
+          else if (dir === 'right') x += 1;
+          else if (dir === 'up') y -= 1;
+          else if (dir === 'down') y += 1;
+        }
 
         if (x !== 0 && y !== 0) {
           const inv = 1 / Math.hypot(x, y);
@@ -76,6 +102,10 @@
           y *= inv;
         }
         return { x, y };
+      },
+      setKeyMapping,
+      getKeyMapping: function () {
+        return { ...keyMapping };
       },
       getMouseScreenPosition: function () {
         return {

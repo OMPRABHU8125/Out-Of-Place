@@ -10,6 +10,20 @@
   <main id="game-container" aria-label="City environment viewport">
     <canvas id="game-canvas"></canvas>
 
+    <aside id="controls-guide" class="controls-guide is-hidden" aria-label="Active movement key mapping">
+      <div class="controls-header">
+        <span class="controls-label">CONTROLS</span>
+        <span id="controls-countdown" class="controls-countdown">10.0s</span>
+      </div>
+      <div id="controls-warning" class="controls-warning is-hidden">SWAP IN 2.0s!</div>
+      <div class="controls-keys">
+        <div class="key-pill"><span class="key-cap">W</span><span class="key-dir" data-key-dir="w">↑</span></div>
+        <div class="key-pill"><span class="key-cap">A</span><span class="key-dir" data-key-dir="a">←</span></div>
+        <div class="key-pill"><span class="key-cap">S</span><span class="key-dir" data-key-dir="s">↓</span></div>
+        <div class="key-pill"><span class="key-cap">D</span><span class="key-dir" data-key-dir="d">→</span></div>
+      </div>
+    </aside>
+
     <section id="survivor-select-overlay" class="select-overlay" aria-label="Choose your survivor">
       <div class="select-panel">
         <h1 class="select-title">TANGLED SURVIVOR</h1>
@@ -36,6 +50,7 @@
   <script defer src="src/map/cityLayout.js"></script>
   <script defer src="src/physics/collision.js"></script>
   <script defer src="src/entities/player.js"></script>
+  <script defer src="src/input/randomizedControls.js"></script>
   <script defer src="src/ai/zombieNavigation.js"></script>
   <script defer src="src/entities/zombieManager.js"></script>
   <script defer src="src/camera/viewportCamera.js"></script>

@@ -95,6 +95,12 @@
       HEALTH_RESTORE: 25,
     },
 
+    // Stage 6: Randomized movement controls
+    CONTROLS: {
+      REMAP_INTERVAL: 10.0,
+      WARNING_DURATION: 2.0,
+    },
+
     // Stage 1: Clean modern city palette
     PALETTE: {
       outerVoid: '#11161d',

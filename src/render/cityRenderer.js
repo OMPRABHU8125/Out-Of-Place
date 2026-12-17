@@ -7,7 +7,7 @@
     const P = config.PALETTE;
     const Prim = Game.PixelPrimitives;
 
-    function render(ctx, layout, camera) {
+    function render(ctx, layout, camera, player) {
       const camState = camera.getState();
 
       // Clear full viewport in device pixels
@@ -51,6 +51,10 @@
           .map((item) => ({ type: 'prop', sortY: item.y + item.h, item })),
       ];
 
+      if (player) {
+        renderables.push({ type: 'player', sortY: player.y + player.h, item: player });
+      }
+
       renderables.sort((a, b) => a.sortY - b.sortY);
 
       for (const entry of renderables) {
@@ -62,6 +66,8 @@
           Prim.drawBarricade(ctx, entry.item, config.DEPTH_SCALE, P);
         } else if (entry.type === 'prop') {
           Prim.drawStreetProp(ctx, entry.item, config.DEPTH_SCALE, P);
+        } else if (entry.type === 'player' && Game.PlayerRenderer) {
+          Game.PlayerRenderer.drawPlayer(ctx, entry.item, P);
         }
       }
     }

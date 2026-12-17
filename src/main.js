@@ -12,10 +12,17 @@
 
     const config = Game.Config;
     const layout = Game.CityLayout.create(config);
+    const solidObstacles = layout.getSolidObstacles();
     const camera = Game.ViewportCamera.create(config);
     const renderer = Game.CityRenderer.create(config);
+    const player = Game.Player.create(config);
+    const input = Game.Player.createInputTracker();
 
-    function syncCanvasAndRender() {
+    let isPlaying = false;
+    let selectedGender = 'male';
+    let lastTimestamp = 0;
+
+    function syncCanvasSize() {
       const rect = canvas.getBoundingClientRect();
       const width = Math.max(1, Math.floor(rect.width || global.innerWidth));
       const height = Math.max(1, Math.floor(rect.height || global.innerHeight));
@@ -31,18 +38,94 @@
 
       ctx.imageSmoothingEnabled = false;
       camera.resize(width, height, dpr);
-      renderer.render(ctx, layout, camera);
     }
 
-    global.addEventListener('resize', syncCanvasAndRender);
-    syncCanvasAndRender();
+    function renderFrame() {
+      renderer.render(ctx, layout, camera, isPlaying ? player : null);
+    }
+
+    function gameLoop(timestamp) {
+      if (!isPlaying) return;
+
+      const dt = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, 0.05) : 0;
+      lastTimestamp = timestamp;
+
+      player.update(dt, input, solidObstacles, layout.playableBounds);
+
+      const center = player.getCenter();
+      camera.followTarget(center.x, center.y, dt, false);
+
+      renderFrame();
+      global.requestAnimationFrame(gameLoop);
+    }
+
+    function startGame() {
+      if (isPlaying) return;
+
+      const overlay = document.getElementById('survivor-select-overlay');
+      if (overlay) overlay.classList.add('is-hidden');
+
+      player.setGender(selectedGender);
+      player.resetPosition();
+      input.clear();
+
+      const center = player.getCenter();
+      syncCanvasSize();
+      camera.setFollowMode(true, center.x, center.y);
+
+      isPlaying = true;
+      lastTimestamp = 0;
+      renderFrame();
+      global.requestAnimationFrame(gameLoop);
+    }
+
+    function setupSelectionUI() {
+      const cards = document.querySelectorAll('.survivor-card');
+      const startBtn = document.getElementById('start-game-btn');
+
+      cards.forEach((card) => {
+        const gender = card.getAttribute('data-gender') === 'female' ? 'female' : 'male';
+        const previewCanvas = card.querySelector('.survivor-preview');
+        Game.PlayerRenderer.drawPreview(previewCanvas, gender);
+
+        card.addEventListener('click', () => {
+          selectedGender = gender;
+          cards.forEach((c) => {
+            const active = c === card;
+            c.classList.toggle('is-selected', active);
+            c.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+        });
+      });
+
+      if (startBtn) {
+        startBtn.addEventListener('click', startGame);
+      }
+
+      global.addEventListener('keydown', (e) => {
+        if (!isPlaying && e.code === 'Enter') {
+          startGame();
+        }
+      });
+    }
+
+    global.addEventListener('resize', () => {
+      syncCanvasSize();
+      renderFrame();
+    });
+
+    setupSelectionUI();
+    syncCanvasSize();
+    renderFrame();
 
     Game.instance = {
       config,
       layout,
       camera,
       renderer,
-      render: syncCanvasAndRender,
+      player,
+      startGame,
+      render: renderFrame,
     };
   }
 

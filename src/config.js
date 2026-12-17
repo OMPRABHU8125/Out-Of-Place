@@ -20,6 +20,22 @@
     // Pixel-art grid unit for crisp snapping
     PIXEL_SIZE: 2,
 
+    // Stage 2: Player & follow-camera settings
+    PLAYER: {
+      WIDTH: 20,
+      HEIGHT: 20,
+      SPEED: 210,
+      ANIM_FPS: 8,
+      START_X: 790,
+      START_Y: 540,
+    },
+
+    CAMERA: {
+      TARGET_VIEW_WIDTH: 840,
+      TARGET_VIEW_HEIGHT: 540,
+      FOLLOW_SMOOTHING: 8,
+    },
+
     // Stage 1: Clean modern city palette
     PALETTE: {
       outerVoid: '#11161d',

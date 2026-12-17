@@ -15,6 +15,7 @@ body {
 }
 
 #game-container {
+  position: relative;
   width: 100%;
   height: 100%;
   display: flex;
@@ -29,4 +30,99 @@ body {
   height: 100%;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
+}
+
+.select-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(11, 15, 22, 0.68);
+  backdrop-filter: blur(2px);
+  z-index: 10;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.select-overlay.is-hidden {
+  display: none;
+}
+
+.select-panel {
+  background: #1a212b;
+  border: 2px solid #455264;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  padding: 28px 32px;
+  text-align: center;
+  color: #e6ecf2;
+  min-width: 340px;
+}
+
+.select-title {
+  font-size: 22px;
+  letter-spacing: 2px;
+  margin-bottom: 6px;
+  color: #f3f6f9;
+}
+
+.select-subtitle {
+  font-size: 13px;
+  color: #9aa7b8;
+  margin-bottom: 20px;
+}
+
+.survivor-options {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  margin-bottom: 22px;
+}
+
+.survivor-card {
+  background: #232c38;
+  border: 2px solid #3c4859;
+  padding: 12px 16px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  color: #cbd5e1;
+  transition: border-color 0.12s ease, background-color 0.12s ease, transform 0.12s ease;
+}
+
+.survivor-card:hover {
+  border-color: #6b7f99;
+  background: #293442;
+}
+
+.survivor-card.is-selected {
+  border-color: #e5b94c;
+  background: #2b3646;
+  color: #ffffff;
+}
+
+.survivor-preview {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.survivor-name {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.start-btn {
+  background: #e5b94c;
+  color: #161b22;
+  border: none;
+  padding: 10px 26px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.start-btn:hover {
+  background: #f0c862;
 }

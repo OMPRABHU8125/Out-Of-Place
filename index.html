@@ -9,12 +9,36 @@
 <body>
   <main id="game-container" aria-label="City environment viewport">
     <canvas id="game-canvas"></canvas>
+
+    <section id="survivor-select-overlay" class="select-overlay" aria-label="Choose your survivor">
+      <div class="select-panel">
+        <h1 class="select-title">TANGLED SURVIVOR</h1>
+        <p class="select-subtitle">Choose your survivor to enter the city</p>
+
+        <div class="survivor-options" role="radiogroup" aria-label="Survivor character">
+          <button type="button" class="survivor-card is-selected" data-gender="male" aria-pressed="true">
+            <canvas class="survivor-preview" width="72" height="72" data-preview="male"></canvas>
+            <span class="survivor-name">Male Survivor</span>
+          </button>
+
+          <button type="button" class="survivor-card" data-gender="female" aria-pressed="false">
+            <canvas class="survivor-preview" width="72" height="72" data-preview="female"></canvas>
+            <span class="survivor-name">Female Survivor</span>
+          </button>
+        </div>
+
+        <button type="button" id="start-game-btn" class="start-btn">ENTER CITY</button>
+      </div>
+    </section>
   </main>
 
   <script defer src="src/config.js"></script>
   <script defer src="src/map/cityLayout.js"></script>
+  <script defer src="src/physics/collision.js"></script>
+  <script defer src="src/entities/player.js"></script>
   <script defer src="src/camera/viewportCamera.js"></script>
   <script defer src="src/render/pixelPrimitives.js"></script>
+  <script defer src="src/render/playerRenderer.js"></script>
   <script defer src="src/render/cityRenderer.js"></script>
   <script defer src="src/main.js"></script>
 </body>

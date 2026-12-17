@@ -18,7 +18,7 @@
     const player = Game.Player.create(config);
     const input = Game.Player.createInputTracker(canvas);
     const weaponSystem = Game.WeaponSystem.create(config);
-    const testTargets = Game.TestTargets.create(config);
+    const zombieManager = Game.ZombieManager.create(config, layout, solidObstacles);
 
     let isPlaying = false;
     let selectedGender = 'male';
@@ -48,7 +48,7 @@
         layout,
         camera,
         isPlaying ? player : null,
-        isPlaying ? { weaponSystem, testTargets: testTargets.getTargets() } : null
+        isPlaying ? { weaponSystem, zombies: zombieManager.getZombies() } : null
       );
     }
 
@@ -67,20 +67,21 @@
       lastTimestamp = timestamp;
 
       player.update(dt, input, solidObstacles, layout.playableBounds);
+      zombieManager.resolvePlayerCollision(player);
+      zombieManager.update(dt, player);
 
       const center = player.getCenter();
       camera.followTarget(center.x, center.y, dt, false);
 
       updatePlayerAim();
 
-      const activeTargets = testTargets.getTargets();
       weaponSystem.update(
         dt,
         player,
-        activeTargets,
+        zombieManager.getZombies(),
         solidObstacles,
         layout.playableBounds,
-        testTargets.recordHit
+        zombieManager.onBulletHit
       );
 
       renderFrame();
@@ -96,13 +97,14 @@
       player.setGender(selectedGender);
       player.resetPosition();
       weaponSystem.reset();
+      zombieManager.reset(player);
       input.clear();
 
       const center = player.getCenter();
       syncCanvasSize();
       camera.setFollowMode(true, center.x, center.y);
       updatePlayerAim();
-      weaponSystem.update(0, player, testTargets.getTargets(), solidObstacles, layout.playableBounds);
+      weaponSystem.update(0, player, zombieManager.getZombies(), solidObstacles, layout.playableBounds);
 
       isPlaying = true;
       lastTimestamp = 0;
@@ -156,7 +158,7 @@
       renderer,
       player,
       weaponSystem,
-      testTargets,
+      zombieManager,
       startGame,
       render: renderFrame,
     };

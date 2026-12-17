@@ -49,9 +49,33 @@
       PROJECTILE_CORE_COLOR: '#ffffff',
     },
 
-    // Temporary Stage 3 test targets (disabled in normal gameplay)
-    DEBUG: {
-      ENABLE_TEST_TARGETS: false,
+    // Stage 4: Zombie spawning, movement & combat settings
+    ZOMBIES: {
+      SPAWN_INTERVAL: 1.6,
+      INITIAL_SPAWN_COUNT: 6,
+      MAX_ACTIVE: 28,
+      MIN_SPAWN_DISTANCE_FROM_PLAYER: 260,
+      NAV_CELL_SIZE: 32,
+      SEPARATION_PADDING: 8,
+      SEPARATION_STRENGTH: 95,
+      TYPES: {
+        small: {
+          w: 18,
+          h: 18,
+          speed: 118,
+          maxHits: 1,
+          animFps: 9,
+          spawnWeight: 0.65,
+        },
+        big: {
+          w: 26,
+          h: 26,
+          speed: 72,
+          maxHits: 2,
+          animFps: 6,
+          spawnWeight: 0.35,
+        },
+      },
     },
 
     // Stage 1: Clean modern city palette

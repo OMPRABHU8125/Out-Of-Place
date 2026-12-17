@@ -55,6 +55,14 @@
         renderables.push({ type: 'player', sortY: player.y + player.h, item: player });
       }
 
+      if (combatState && combatState.zombies) {
+        for (const z of combatState.zombies) {
+          if (z.active) {
+            renderables.push({ type: 'zombie', sortY: z.y + z.h, item: z });
+          }
+        }
+      }
+
       renderables.sort((a, b) => a.sortY - b.sortY);
 
       for (const entry of renderables) {
@@ -68,17 +76,14 @@
           Prim.drawStreetProp(ctx, entry.item, config.DEPTH_SCALE, P);
         } else if (entry.type === 'player' && Game.PlayerRenderer) {
           Game.PlayerRenderer.drawPlayer(ctx, entry.item, P);
+        } else if (entry.type === 'zombie' && Game.ZombieRenderer) {
+          Game.ZombieRenderer.drawZombie(ctx, entry.item, P);
         }
       }
 
-      if (player && combatState && Game.CombatRenderer) {
-        if (combatState.testTargets && combatState.testTargets.length > 0) {
-          Game.CombatRenderer.drawTestTargets(ctx, combatState.testTargets);
-        }
-        if (combatState.weaponSystem) {
-          Game.CombatRenderer.drawAimLine(ctx, combatState.weaponSystem.getAimLine(), config);
-          Game.CombatRenderer.drawProjectiles(ctx, combatState.weaponSystem.getProjectiles(), config);
-        }
+      if (player && combatState && Game.CombatRenderer && combatState.weaponSystem) {
+        Game.CombatRenderer.drawAimLine(ctx, combatState.weaponSystem.getAimLine(), config);
+        Game.CombatRenderer.drawProjectiles(ctx, combatState.weaponSystem.getProjectiles(), config);
       }
     }
 

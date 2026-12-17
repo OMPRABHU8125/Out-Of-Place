@@ -1,0 +1,309 @@
+(function (global) {
+  'use strict';
+
+  const Game = (global.TangledGame = global.TangledGame || {});
+
+  function createZombieManager(config, layout, solidObstacles) {
+    const cfg = config.ZOMBIES;
+    const Collision = Game.Collision;
+    const pb = layout.playableBounds;
+    const navigation = Game.ZombieNavigation.create(pb, solidObstacles, cfg.NAV_CELL_SIZE);
+
+    let zombies = [];
+    let nextId = 1;
+    let spawnTimer = 0;
+    let killCount = 0;
+
+    // Build candidate spawn anchors at map edges and behind buildings / block alleys
+    const spawnAnchors = buildSpawnAnchors(layout, pb);
+
+    function buildSpawnAnchors(cityLayout, bounds) {
+      const anchors = [];
+
+      // Map-edge road entrances (top, bottom, left, right)
+      for (const vr of cityLayout.verticalRoads) {
+        const cx = vr.x + vr.w / 2;
+        anchors.push({ x: cx, y: bounds.y + 24 });
+        anchors.push({ x: cx, y: bounds.y + bounds.h - 24 });
+      }
+      for (const hr of cityLayout.horizontalRoads) {
+        const cy = hr.y + hr.h / 2;
+        anchors.push({ x: bounds.x + 24, y: cy });
+        anchors.push({ x: bounds.x + bounds.w - 24, y: cy });
+      }
+
+      // Behind buildings / block alley entrances (sidewalk corridors around each block)
+      for (const b of cityLayout.blocks) {
+        anchors.push({ x: b.x + b.w * 0.25, y: b.y - 16 });
+        anchors.push({ x: b.x + b.w * 0.75, y: b.y - 16 });
+        anchors.push({ x: b.x + b.w * 0.25, y: b.y + b.h + 16 });
+        anchors.push({ x: b.x + b.w * 0.75, y: b.y + b.h + 16 });
+        anchors.push({ x: b.x - 16, y: b.y + b.h * 0.5 });
+        anchors.push({ x: b.x + b.w + 16, y: b.y + b.h * 0.5 });
+      }
+
+      return anchors;
+    }
+
+    function pickZombieType() {
+      const smallWeight = cfg.TYPES.small.spawnWeight;
+      const bigWeight = cfg.TYPES.big.spawnWeight;
+      const roll = Math.random() * (smallWeight + bigWeight);
+      return roll < smallWeight ? 'small' : 'big';
+    }
+
+    function isValidSpawnRect(rect, playerCenter) {
+      if (
+        rect.x < pb.x ||
+        rect.y < pb.y ||
+        rect.x + rect.w > pb.x + pb.w ||
+        rect.y + rect.h > pb.y + pb.h
+      ) {
+        return false;
+      }
+
+      const cx = rect.x + rect.w / 2;
+      const cy = rect.y + rect.h / 2;
+      if (Math.hypot(cx - playerCenter.x, cy - playerCenter.y) < cfg.MIN_SPAWN_DISTANCE_FROM_PLAYER) {
+        return false;
+      }
+
+      for (let i = 0; i < solidObstacles.length; i++) {
+        if (Collision.rectsOverlap(rect, solidObstacles[i])) {
+          return false;
+        }
+      }
+
+      for (let i = 0; i < zombies.length; i++) {
+        if (zombies[i].active && Collision.rectsOverlap(rect, zombies[i])) {
+          return false;
+        }
+      }
+
+      return true;
+    }
+
+    function trySpawnZombie(playerCenter) {
+      if (zombies.length >= cfg.MAX_ACTIVE || spawnAnchors.length === 0) return false;
+
+      const typeKey = pickZombieType();
+      const spec = cfg.TYPES[typeKey];
+
+      for (let attempt = 0; attempt < 14; attempt++) {
+        const anchor = spawnAnchors[Math.floor(Math.random() * spawnAnchors.length)];
+        const jitterX = (Math.random() - 0.5) * 36;
+        const jitterY = (Math.random() - 0.5) * 36;
+        const rect = {
+          x: Math.round(anchor.x - spec.w / 2 + jitterX),
+          y: Math.round(anchor.y - spec.h / 2 + jitterY),
+          w: spec.w,
+          h: spec.h,
+        };
+
+        if (!isValidSpawnRect(rect, playerCenter)) continue;
+
+        zombies.push({
+          id: `zombie-${nextId++}`,
+          type: typeKey,
+          x: rect.x,
+          y: rect.y,
+          w: spec.w,
+          h: spec.h,
+          speed: spec.speed,
+          hitsRemaining: spec.maxHits,
+          maxHits: spec.maxHits,
+          animFps: spec.animFps,
+          facing: 'down',
+          animTime: Math.random() * 0.5,
+          animFrame: 0,
+          hitFlashTimer: 0,
+          active: true,
+        });
+        return true;
+      }
+
+      return false;
+    }
+
+    function pushApartPair(a, b, aWeight, bWeight) {
+      if (!Collision.rectsOverlap(a, b)) return;
+
+      const overlapX = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+      const overlapY = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+      if (overlapX <= 0 || overlapY <= 0) return;
+
+      const aCx = a.x + a.w / 2;
+      const aCy = a.y + a.h / 2;
+      const bCx = b.x + b.w / 2;
+      const bCy = b.y + b.h / 2;
+
+      if (overlapX < overlapY) {
+        const sign = aCx <= bCx ? -1 : 1;
+        Collision.moveWithCollision(a, sign * overlapX * aWeight, 0, solidObstacles, pb);
+        Collision.moveWithCollision(b, -sign * overlapX * bWeight, 0, solidObstacles, pb);
+      } else {
+        const sign = aCy <= bCy ? -1 : 1;
+        Collision.moveWithCollision(a, 0, sign * overlapY * aWeight, solidObstacles, pb);
+        Collision.moveWithCollision(b, 0, -sign * overlapY * bWeight, solidObstacles, pb);
+      }
+    }
+
+    function resolvePlayerCollision(player) {
+      for (let i = 0; i < zombies.length; i++) {
+        const z = zombies[i];
+        if (!z.active) continue;
+        pushApartPair(player, z, 0.7, 0.3);
+      }
+    }
+
+    function resolveZombieBlocking(player) {
+      for (let pass = 0; pass < 2; pass++) {
+        for (let i = 0; i < zombies.length; i++) {
+          const a = zombies[i];
+          if (!a.active) continue;
+
+          for (let j = i + 1; j < zombies.length; j++) {
+            const b = zombies[j];
+            if (!b.active) continue;
+            pushApartPair(a, b, 0.5, 0.5);
+          }
+
+          if (player) {
+            pushApartPair(a, player, 0.85, 0.15);
+          }
+        }
+      }
+    }
+
+    function computeSeparation(index, z) {
+      const zx = z.x + z.w / 2;
+      const zy = z.y + z.h / 2;
+      const zr = z.w * 0.5;
+      let sepX = 0;
+      let sepY = 0;
+
+      for (let j = 0; j < zombies.length; j++) {
+        if (j === index) continue;
+        const other = zombies[j];
+        if (!other.active) continue;
+
+        const ox = other.x + other.w / 2;
+        const oy = other.y + other.h / 2;
+        const minDist = zr + other.w * 0.5 + cfg.SEPARATION_PADDING;
+        const dx = zx - ox;
+        const dy = zy - oy;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist < minDist) {
+          if (dist < 0.001) {
+            const angle = (index * 2.39996) % (Math.PI * 2);
+            sepX += Math.cos(angle);
+            sepY += Math.sin(angle);
+          } else {
+            const weight = (minDist - dist) / minDist;
+            sepX += (dx / dist) * weight;
+            sepY += (dy / dist) * weight;
+          }
+        }
+      }
+
+      return { x: sepX, y: sepY };
+    }
+
+    function updateFacing(z, vx, vy) {
+      if (Math.abs(vx) < 1e-3 && Math.abs(vy) < 1e-3) return;
+      if (Math.abs(vx) > Math.abs(vy)) {
+        z.facing = vx < 0 ? 'left' : 'right';
+      } else {
+        z.facing = vy < 0 ? 'up' : 'down';
+      }
+    }
+
+    function update(dt, player) {
+      if (!player) return;
+
+      const playerCenter = player.getCenter();
+      navigation.updateTarget(playerCenter.x, playerCenter.y);
+
+      spawnTimer -= dt;
+      if (spawnTimer <= 0) {
+        trySpawnZombie(playerCenter);
+        spawnTimer = cfg.SPAWN_INTERVAL;
+      }
+
+      for (let i = 0; i < zombies.length; i++) {
+        const z = zombies[i];
+        if (!z.active) continue;
+
+        if (z.hitFlashTimer > 0) {
+          z.hitFlashTimer = Math.max(0, z.hitFlashTimer - dt);
+        }
+
+        const zCx = z.x + z.w / 2;
+        const zCy = z.y + z.h / 2;
+        const navDir = navigation.getMoveDirection(zCx, zCy, playerCenter.x, playerCenter.y, z.w * 0.42);
+        const sep = computeSeparation(i, z);
+
+        const vx = navDir.x * z.speed + sep.x * cfg.SEPARATION_STRENGTH;
+        const vy = navDir.y * z.speed + sep.y * cfg.SEPARATION_STRENGTH;
+
+        const mag = Math.hypot(vx, vy);
+        const clampedSpeed = Math.min(mag, z.speed * 1.15);
+        const moveX = mag > 1e-4 ? (vx / mag) * clampedSpeed * dt : 0;
+        const moveY = mag > 1e-4 ? (vy / mag) * clampedSpeed * dt : 0;
+
+        Collision.moveWithCollision(z, moveX, moveY, solidObstacles, pb);
+        updateFacing(z, navDir.x, navDir.y);
+
+        z.animTime += dt;
+        z.animFrame = Math.floor(z.animTime * z.animFps) % 4;
+      }
+
+      resolveZombieBlocking(player);
+      zombies = zombies.filter((z) => z.active);
+    }
+
+    function onBulletHit(zombie) {
+      if (!zombie || !zombie.active) return;
+
+      zombie.hitsRemaining -= 1;
+      zombie.hitFlashTimer = 0.09;
+
+      if (zombie.hitsRemaining <= 0) {
+        zombie.active = false;
+        killCount += 1;
+      }
+    }
+
+    function reset(player) {
+      zombies = [];
+      killCount = 0;
+      spawnTimer = 0.4;
+      navigation.reset();
+
+      if (player) {
+        const playerCenter = player.getCenter();
+        for (let i = 0; i < cfg.INITIAL_SPAWN_COUNT; i++) {
+          trySpawnZombie(playerCenter);
+        }
+      }
+    }
+
+    return {
+      update,
+      reset,
+      onBulletHit,
+      resolvePlayerCollision,
+      getZombies: function () {
+        return zombies;
+      },
+      getKillCount: function () {
+        return killCount;
+      },
+    };
+  }
+
+  Game.ZombieManager = {
+    create: createZombieManager,
+  };
+})(window);

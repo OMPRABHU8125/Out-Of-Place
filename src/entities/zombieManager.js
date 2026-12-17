@@ -48,7 +48,10 @@
       return anchors;
     }
 
-    function pickZombieType() {
+    function pickZombieType(bigChance) {
+      if (typeof bigChance === 'number') {
+        return Math.random() < bigChance ? 'big' : 'small';
+      }
       const smallWeight = cfg.TYPES.small.spawnWeight;
       const bigWeight = cfg.TYPES.big.spawnWeight;
       const roll = Math.random() * (smallWeight + bigWeight);
@@ -86,10 +89,14 @@
       return true;
     }
 
-    function trySpawnZombie(playerCenter) {
-      if (zombies.length >= cfg.MAX_ACTIVE || spawnAnchors.length === 0) return false;
+    function trySpawnZombie(playerCenter, difficulty) {
+      const maxActive = difficulty ? difficulty.maxActive : cfg.MAX_ACTIVE;
+      const speedMult = difficulty ? difficulty.speedMultiplier : 1;
+      const bigChance = difficulty ? difficulty.bigZombieChance : undefined;
 
-      const typeKey = pickZombieType();
+      if (zombies.length >= maxActive || spawnAnchors.length === 0) return false;
+
+      const typeKey = pickZombieType(bigChance);
       const spec = cfg.TYPES[typeKey];
 
       for (let attempt = 0; attempt < 14; attempt++) {
@@ -112,7 +119,8 @@
           y: rect.y,
           w: spec.w,
           h: spec.h,
-          speed: spec.speed,
+          baseSpeed: spec.speed,
+          speed: spec.speed * speedMult,
           hitsRemaining: spec.maxHits,
           maxHits: spec.maxHits,
           contactDamage: spec.contactDamage,
@@ -268,16 +276,39 @@
       }
     }
 
-    function update(dt, player) {
+    function moveZombieSafely(z, moveX, moveY) {
+      const dist = Math.hypot(moveX, moveY);
+      const maxStep = 10;
+      const steps = dist > maxStep ? Math.ceil(dist / maxStep) : 1;
+      const stepX = moveX / steps;
+      const stepY = moveY / steps;
+
+      for (let s = 0; s < steps; s++) {
+        Collision.moveWithCollision(z, stepX, stepY, solidObstacles, pb);
+      }
+    }
+
+    function update(dt, player, waveState) {
       if (!player) return;
 
       const playerCenter = player.getCenter();
       navigation.updateTarget(playerCenter.x, playerCenter.y);
 
-      spawnTimer -= dt;
-      if (spawnTimer <= 0) {
-        trySpawnZombie(playerCenter);
-        spawnTimer = cfg.SPAWN_INTERVAL;
+      const difficulty = waveState && waveState.difficulty ? waveState.difficulty : null;
+      const isBreak = Boolean(waveState && waveState.isBreak);
+      const speedMult = difficulty ? difficulty.speedMultiplier : 1;
+      const spawnInterval = difficulty ? difficulty.spawnInterval : cfg.SPAWN_INTERVAL;
+
+      if (waveState && waveState.waveStarted) {
+        spawnTimer = Math.min(spawnTimer, 0.25);
+      }
+
+      if (!isBreak) {
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          trySpawnZombie(playerCenter, difficulty);
+          spawnTimer = spawnInterval;
+        }
       }
 
       for (let i = 0; i < zombies.length; i++) {
@@ -287,6 +318,8 @@
         if (z.hitFlashTimer > 0) {
           z.hitFlashTimer = Math.max(0, z.hitFlashTimer - dt);
         }
+
+        z.speed = z.baseSpeed * speedMult;
 
         const zCx = z.x + z.w / 2;
         const zCy = z.y + z.h / 2;
@@ -301,7 +334,7 @@
         const moveX = mag > 1e-4 ? (vx / mag) * clampedSpeed * dt : 0;
         const moveY = mag > 1e-4 ? (vy / mag) * clampedSpeed * dt : 0;
 
-        Collision.moveWithCollision(z, moveX, moveY, solidObstacles, pb);
+        moveZombieSafely(z, moveX, moveY);
         updateFacing(z, navDir.x, navDir.y);
 
         z.animTime += dt;
@@ -328,7 +361,7 @@
       }
     }
 
-    function reset(player) {
+    function reset(player, initialDifficulty) {
       zombies = [];
       killCount = 0;
       spawnTimer = 0.4;
@@ -337,7 +370,7 @@
       if (player) {
         const playerCenter = player.getCenter();
         for (let i = 0; i < cfg.INITIAL_SPAWN_COUNT; i++) {
-          trySpawnZombie(playerCenter);
+          trySpawnZombie(playerCenter, initialDifficulty);
         }
       }
     }

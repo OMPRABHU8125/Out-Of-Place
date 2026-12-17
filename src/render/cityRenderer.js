@@ -92,6 +92,9 @@
         if (combatState.pickupEffects) {
           Game.CombatRenderer.drawPickupEffects(ctx, combatState.pickupEffects);
         }
+        if (combatState.waveState && !combatState.isGameOver) {
+          Game.CombatRenderer.drawWaveBreakBanner(ctx, camState, combatState.waveState);
+        }
         if (combatState.isGameOver) {
           Game.CombatRenderer.drawGameOverOverlay(ctx, camState);
         }

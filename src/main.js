@@ -18,6 +18,7 @@
     const player = Game.Player.create(config);
     const input = Game.Player.createInputTracker(canvas);
     const randomizedControls = Game.RandomizedControls.create(config);
+    const waveManager = Game.WaveManager.create(config);
     const weaponSystem = Game.WeaponSystem.create(config);
     const pickupManager = Game.PickupManager.create(config);
     const zombieManager = Game.ZombieManager.create(config, layout, solidObstacles, {
@@ -106,6 +107,7 @@
               zombies: zombieManager.getZombies(),
               pickups: pickupManager.getPickups(),
               pickupEffects: pickupManager.getEffects(),
+              waveState: waveManager.getState(),
               isGameOver,
             }
           : null
@@ -145,9 +147,11 @@
       }
       syncControlsGuide(ctrlState);
 
+      const waveState = waveManager.update(dt);
+
       player.update(dt, input, solidObstacles, layout.playableBounds);
       zombieManager.resolvePlayerCollision(player);
-      zombieManager.update(dt, player);
+      zombieManager.update(dt, player, waveState);
       pickupManager.update(dt, player);
 
       if (player.health <= 0) {
@@ -181,11 +185,12 @@
 
       isGameOver = false;
       remapFlashTimer = 0;
+      const initialWaveState = waveManager.reset();
       player.setGender(selectedGender);
       player.resetPosition();
       weaponSystem.reset();
       pickupManager.reset();
-      zombieManager.reset(player);
+      zombieManager.reset(player, initialWaveState.difficulty);
       input.clear();
 
       const initialMapping = randomizedControls.reset();
@@ -258,9 +263,13 @@
       renderer,
       player,
       randomizedControls,
+      waveManager,
       weaponSystem,
       pickupManager,
       zombieManager,
+      getWaveState: function () {
+        return waveManager.getState();
+      },
       isGameOver: function () {
         return isGameOver;
       },

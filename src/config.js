@@ -101,6 +101,23 @@
       WARNING_DURATION: 2.0,
     },
 
+    // Stage 7: Endless wave & difficulty progression
+    WAVES: {
+      WAVE_DURATION: 60.0,
+      BREAK_DURATION: 3.0,
+      BASE_MAX_ACTIVE: 14,
+      POPULATION_LINEAR_GROWTH: 3.5,
+      POPULATION_LOG_GROWTH: 6.0,
+      BASE_SPAWN_INTERVAL: 1.45,
+      MIN_SPAWN_INTERVAL: 0.28,
+      SPAWN_DECAY_RATE: 0.22,
+      SPEED_SCALE_COEFF: 0.055,
+      SPEED_SCALE_EXP: 0.75,
+      BASE_BIG_CHANCE: 0.30,
+      MAX_BIG_CHANCE: 0.72,
+      BIG_CHANCE_RATE: 0.14,
+    },
+
     // Stage 1: Clean modern city palette
     PALETTE: {
       outerVoid: '#11161d',

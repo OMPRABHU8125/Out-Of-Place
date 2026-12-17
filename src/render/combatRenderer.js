@@ -160,6 +160,36 @@
     ctx.restore();
   }
 
+  function drawWaveBreakBanner(ctx, camState, waveState) {
+    if (!waveState || !waveState.isBreak) return;
+
+    const w = camState.viewportWidth * camState.dpr;
+    const dpr = camState.dpr;
+    const boxW = Math.round(280 * dpr);
+    const boxH = Math.round(44 * dpr);
+    const boxX = Math.round((w - boxW) / 2);
+    const boxY = Math.round(16 * dpr);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(18, 24, 32, 0.86)';
+    ctx.fillRect(boxX, boxY, boxW, boxH);
+    ctx.strokeStyle = '#e5b94c';
+    ctx.lineWidth = 2 * dpr;
+    ctx.strokeRect(boxX, boxY, boxW, boxH);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e5b94c';
+    ctx.font = `bold ${Math.round(14 * dpr)}px monospace`;
+    ctx.fillText(
+      `WAVE ${waveState.nextWaveNumber} IN ${waveState.timeRemaining.toFixed(1)}s`,
+      w / 2,
+      boxY + boxH / 2
+    );
+    ctx.restore();
+  }
+
   Game.CombatRenderer = {
     drawAimLine,
     drawProjectiles,
@@ -167,5 +197,6 @@
     drawPickups,
     drawPickupEffects,
     drawGameOverOverlay,
+    drawWaveBreakBanner,
   };
 })(window);

@@ -18,9 +18,15 @@
     const player = Game.Player.create(config);
     const input = Game.Player.createInputTracker(canvas);
     const weaponSystem = Game.WeaponSystem.create(config);
-    const zombieManager = Game.ZombieManager.create(config, layout, solidObstacles);
+    const pickupManager = Game.PickupManager.create(config);
+    const zombieManager = Game.ZombieManager.create(config, layout, solidObstacles, {
+      onZombieKilled: function (zombie) {
+        pickupManager.tryDropFromZombie(zombie);
+      },
+    });
 
     let isPlaying = false;
+    let isGameOver = false;
     let selectedGender = 'male';
     let lastTimestamp = 0;
 
@@ -43,13 +49,30 @@
     }
 
     function renderFrame() {
+      const showActors = isPlaying || isGameOver;
       renderer.render(
         ctx,
         layout,
         camera,
-        isPlaying ? player : null,
-        isPlaying ? { weaponSystem, zombies: zombieManager.getZombies() } : null
+        showActors ? player : null,
+        showActors
+          ? {
+              weaponSystem,
+              zombies: zombieManager.getZombies(),
+              pickups: pickupManager.getPickups(),
+              pickupEffects: pickupManager.getEffects(),
+              isGameOver,
+            }
+          : null
       );
+    }
+
+    function triggerGameOver() {
+      if (isGameOver) return;
+      isGameOver = true;
+      isPlaying = false;
+      input.clear();
+      renderFrame();
     }
 
     function updatePlayerAim() {
@@ -61,7 +84,7 @@
     }
 
     function gameLoop(timestamp) {
-      if (!isPlaying) return;
+      if (!isPlaying || isGameOver) return;
 
       const dt = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, 0.05) : 0;
       lastTimestamp = timestamp;
@@ -69,6 +92,12 @@
       player.update(dt, input, solidObstacles, layout.playableBounds);
       zombieManager.resolvePlayerCollision(player);
       zombieManager.update(dt, player);
+      pickupManager.update(dt, player);
+
+      if (player.health <= 0) {
+        triggerGameOver();
+        return;
+      }
 
       const center = player.getCenter();
       camera.followTarget(center.x, center.y, dt, false);
@@ -94,9 +123,11 @@
       const overlay = document.getElementById('survivor-select-overlay');
       if (overlay) overlay.classList.add('is-hidden');
 
+      isGameOver = false;
       player.setGender(selectedGender);
       player.resetPosition();
       weaponSystem.reset();
+      pickupManager.reset();
       zombieManager.reset(player);
       input.clear();
 
@@ -158,7 +189,15 @@
       renderer,
       player,
       weaponSystem,
+      pickupManager,
       zombieManager,
+      isGameOver: function () {
+        return isGameOver;
+      },
+      getPlayerHealth: function () {
+        return player.health;
+      },
+      triggerGameOver,
       startGame,
       render: renderFrame,
     };

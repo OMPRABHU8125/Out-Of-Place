@@ -104,6 +104,15 @@
       isMoving: false,
       animTime: 0,
       animFrame: 0,
+      maxHealth: cfg.MAX_HEALTH,
+      health: cfg.MAX_HEALTH,
+      contactCooldownTimer: 0,
+      hitFlashTimer: 0,
+      knockbackVx: 0,
+      knockbackVy: 0,
+      knockbackTimer: 0,
+      timeSinceLastDamage: 0,
+      regenTickTimer: 0,
 
       setGender: function (gender) {
         this.gender = gender === 'female' ? 'female' : 'male';
@@ -117,6 +126,14 @@
         this.isMoving = false;
         this.animTime = 0;
         this.animFrame = 0;
+        this.health = this.maxHealth;
+        this.contactCooldownTimer = 0;
+        this.hitFlashTimer = 0;
+        this.knockbackVx = 0;
+        this.knockbackVy = 0;
+        this.knockbackTimer = 0;
+        this.timeSinceLastDamage = 0;
+        this.regenTickTimer = 0;
       },
 
       getCenter: function () {
@@ -150,7 +167,53 @@
         }
       },
 
+      applyDamage: function (amount, pushDirX, pushDirY) {
+        if (this.health <= 0 || this.contactCooldownTimer > 0) return false;
+
+        this.health = Math.max(0, this.health - amount);
+        this.contactCooldownTimer = cfg.CONTACT_COOLDOWN;
+        this.hitFlashTimer = 0.18;
+        this.timeSinceLastDamage = 0;
+        this.regenTickTimer = 0;
+
+        const len = Math.hypot(pushDirX || 0, pushDirY || 0);
+        if (len > 1e-4) {
+          this.knockbackVx = (pushDirX / len) * cfg.KNOCKBACK_SPEED;
+          this.knockbackVy = (pushDirY / len) * cfg.KNOCKBACK_SPEED;
+          this.knockbackTimer = cfg.KNOCKBACK_DURATION;
+        }
+
+        return true;
+      },
+
+      heal: function (amount) {
+        if (this.health <= 0 || amount <= 0) return 0;
+        const prev = this.health;
+        this.health = Math.min(this.maxHealth, this.health + amount);
+        return this.health - prev;
+      },
+
       update: function (dt, input, solidObstacles, playableBounds) {
+        if (this.contactCooldownTimer > 0) {
+          this.contactCooldownTimer = Math.max(0, this.contactCooldownTimer - dt);
+        }
+        if (this.hitFlashTimer > 0) {
+          this.hitFlashTimer = Math.max(0, this.hitFlashTimer - dt);
+        }
+
+        if (this.knockbackTimer > 0) {
+          const kbDt = Math.min(dt, this.knockbackTimer);
+          const kbScale = this.knockbackTimer / cfg.KNOCKBACK_DURATION;
+          Game.Collision.moveWithCollision(
+            this,
+            this.knockbackVx * kbScale * kbDt,
+            this.knockbackVy * kbScale * kbDt,
+            solidObstacles,
+            playableBounds
+          );
+          this.knockbackTimer = Math.max(0, this.knockbackTimer - dt);
+        }
+
         const move = input.getMoveVector();
         const moving = move.x !== 0 || move.y !== 0;
         this.isMoving = moving;
@@ -175,6 +238,20 @@
         } else {
           this.animTime = 0;
           this.animFrame = 0;
+        }
+
+        // Health regeneration: starts after 5s without damage, restores 10 HP every 5s
+        if (this.health > 0 && this.health < this.maxHealth) {
+          this.timeSinceLastDamage += dt;
+          if (this.timeSinceLastDamage >= cfg.REGEN_DELAY) {
+            this.regenTickTimer += dt;
+            while (this.regenTickTimer >= cfg.REGEN_INTERVAL && this.health < this.maxHealth) {
+              this.regenTickTimer -= cfg.REGEN_INTERVAL;
+              this.heal(cfg.REGEN_AMOUNT);
+            }
+          }
+        } else {
+          this.regenTickTimer = 0;
         }
       },
     };

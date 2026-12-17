@@ -165,6 +165,13 @@
       palette.shadowDeep
     );
     drawPlayerGun(ctx, player);
+
+    if (player.hitFlashTimer > 0) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(235, 72, 72, 0.45)';
+      ctx.fillRect(Math.round(player.x - 2), Math.round(player.y - 12), player.w + 4, player.h + 12);
+      ctx.restore();
+    }
   }
 
   function drawPreview(canvas, gender) {

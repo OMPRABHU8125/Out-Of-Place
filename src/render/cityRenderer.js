@@ -81,9 +81,20 @@
         }
       }
 
-      if (player && combatState && Game.CombatRenderer && combatState.weaponSystem) {
-        Game.CombatRenderer.drawAimLine(ctx, combatState.weaponSystem.getAimLine(), config);
-        Game.CombatRenderer.drawProjectiles(ctx, combatState.weaponSystem.getProjectiles(), config);
+      if (player && combatState && Game.CombatRenderer) {
+        if (combatState.pickups) {
+          Game.CombatRenderer.drawPickups(ctx, combatState.pickups);
+        }
+        if (combatState.weaponSystem && !combatState.isGameOver) {
+          Game.CombatRenderer.drawAimLine(ctx, combatState.weaponSystem.getAimLine(), config);
+          Game.CombatRenderer.drawProjectiles(ctx, combatState.weaponSystem.getProjectiles(), config);
+        }
+        if (combatState.pickupEffects) {
+          Game.CombatRenderer.drawPickupEffects(ctx, combatState.pickupEffects);
+        }
+        if (combatState.isGameOver) {
+          Game.CombatRenderer.drawGameOverOverlay(ctx, camState);
+        }
       }
     }
 

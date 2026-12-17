@@ -78,9 +78,94 @@
     ctx.restore();
   }
 
+  function drawPickups(ctx, pickups) {
+    if (!pickups || pickups.length === 0) return;
+
+    ctx.save();
+    for (let i = 0; i < pickups.length; i++) {
+      const p = pickups[i];
+      if (!p.active) continue;
+
+      const bob = Math.sin(p.pulseTime * 5) * 1.5;
+      const x = Math.round(p.x);
+      const y = Math.round(p.y + bob);
+      const w = p.w;
+      const h = p.h;
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(8, 11, 16, 0.36)';
+      ctx.fillRect(x + 1, Math.round(p.y + h - 2), w - 2, 4);
+
+      // Medkit box
+      ctx.fillStyle = '#1f2933';
+      ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+      ctx.fillStyle = '#eef4f7';
+      ctx.fillRect(x, y, w, h);
+      ctx.fillStyle = '#cdd9e0';
+      ctx.fillRect(x, y + h - 3, w, 3);
+
+      // Green health cross
+      const cx = x + Math.floor(w / 2);
+      const cy = y + Math.floor(h / 2);
+      ctx.fillStyle = '#2eb866';
+      ctx.fillRect(cx - 1, cy - 4, 3, 8);
+      ctx.fillRect(cx - 4, cy - 1, 8, 3);
+    }
+    ctx.restore();
+  }
+
+  function drawPickupEffects(ctx, effects) {
+    if (!effects || effects.length === 0) return;
+
+    ctx.save();
+    for (let i = 0; i < effects.length; i++) {
+      const eff = effects[i];
+      const progress = 1 - Math.max(0, eff.life / eff.maxLife);
+      const alpha = Math.max(0, 1 - progress);
+
+      if (eff.kind === 'ring') {
+        ctx.strokeStyle = eff.color;
+        ctx.globalAlpha = alpha * 0.85;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(eff.x, eff.y, 6 + progress * 16, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (eff.kind === 'text') {
+        ctx.globalAlpha = alpha;
+        ctx.font = 'bold 11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f141a';
+        ctx.fillText(eff.text, eff.x + 1, eff.y - progress * 18 + 1);
+        ctx.fillStyle = eff.color;
+        ctx.fillText(eff.text, eff.x, eff.y - progress * 18);
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawGameOverOverlay(ctx, camState) {
+    const w = camState.viewportWidth * camState.dpr;
+    const h = camState.viewportHeight * camState.dpr;
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(10, 14, 20, 0.62)';
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#f25f5c';
+    ctx.font = `bold ${Math.round(36 * camState.dpr)}px monospace`;
+    ctx.fillText('GAME OVER', w / 2, h / 2);
+    ctx.restore();
+  }
+
   Game.CombatRenderer = {
     drawAimLine,
     drawProjectiles,
     drawTestTargets,
+    drawPickups,
+    drawPickupEffects,
+    drawGameOverOverlay,
   };
 })(window);

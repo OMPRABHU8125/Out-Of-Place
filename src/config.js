@@ -20,7 +20,7 @@
     // Pixel-art grid unit for crisp snapping
     PIXEL_SIZE: 2,
 
-    // Stage 2: Player & follow-camera settings
+    // Stage 2 & 5: Player, camera & health/combat settings
     PLAYER: {
       WIDTH: 20,
       HEIGHT: 20,
@@ -28,6 +28,13 @@
       ANIM_FPS: 8,
       START_X: 790,
       START_Y: 540,
+      MAX_HEALTH: 100,
+      CONTACT_COOLDOWN: 0.75,
+      KNOCKBACK_SPEED: 340,
+      KNOCKBACK_DURATION: 0.16,
+      REGEN_DELAY: 5.0,
+      REGEN_INTERVAL: 5.0,
+      REGEN_AMOUNT: 10,
     },
 
     CAMERA: {
@@ -64,6 +71,8 @@
           h: 18,
           speed: 118,
           maxHits: 1,
+          contactDamage: 5,
+          pickupDropChance: 0.5,
           animFps: 9,
           spawnWeight: 0.65,
         },
@@ -72,10 +81,18 @@
           h: 26,
           speed: 72,
           maxHits: 2,
+          contactDamage: 10,
+          pickupDropChance: 0,
           animFps: 6,
           spawnWeight: 0.35,
         },
       },
+    },
+
+    // Stage 5: Health pickup settings
+    PICKUPS: {
+      SIZE: 14,
+      HEALTH_RESTORE: 25,
     },
 
     // Stage 1: Clean modern city palette

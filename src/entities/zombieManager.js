@@ -3,7 +3,7 @@
 
   const Game = (global.TangledGame = global.TangledGame || {});
 
-  function createZombieManager(config, layout, solidObstacles) {
+  function createZombieManager(config, layout, solidObstacles, callbacks) {
     const cfg = config.ZOMBIES;
     const Collision = Game.Collision;
     const pb = layout.playableBounds;
@@ -13,6 +13,9 @@
     let nextId = 1;
     let spawnTimer = 0;
     let killCount = 0;
+    let onZombieKilled = callbacks && typeof callbacks.onZombieKilled === 'function'
+      ? callbacks.onZombieKilled
+      : null;
 
     // Build candidate spawn anchors at map edges and behind buildings / block alleys
     const spawnAnchors = buildSpawnAnchors(layout, pb);
@@ -112,6 +115,7 @@
           speed: spec.speed,
           hitsRemaining: spec.maxHits,
           maxHits: spec.maxHits,
+          contactDamage: spec.contactDamage,
           animFps: spec.animFps,
           facing: 'down',
           animTime: Math.random() * 0.5,
@@ -148,7 +152,52 @@
       }
     }
 
+    function applyPlayerContactDamage(player) {
+      if (!player || player.health <= 0 || player.contactCooldownTimer > 0) return;
+
+      const contactMargin = 2;
+      const contactBox = {
+        x: player.x - contactMargin,
+        y: player.y - contactMargin,
+        w: player.w + contactMargin * 2,
+        h: player.h + contactMargin * 2,
+      };
+
+      const pCx = player.x + player.w / 2;
+      const pCy = player.y + player.h / 2;
+      let highestDamage = 0;
+      let pushX = 0;
+      let pushY = 0;
+
+      for (let i = 0; i < zombies.length; i++) {
+        const z = zombies[i];
+        if (!z.active) continue;
+        if (!Collision.rectsOverlap(contactBox, z)) continue;
+
+        if (z.contactDamage > highestDamage) {
+          highestDamage = z.contactDamage;
+        }
+
+        const dx = pCx - (z.x + z.w / 2);
+        const dy = pCy - (z.y + z.h / 2);
+        const dist = Math.hypot(dx, dy);
+        if (dist > 1e-4) {
+          pushX += dx / dist;
+          pushY += dy / dist;
+        }
+      }
+
+      if (highestDamage > 0) {
+        if (Math.hypot(pushX, pushY) < 1e-4) {
+          pushX = 0;
+          pushY = 1;
+        }
+        player.applyDamage(highestDamage, pushX, pushY);
+      }
+    }
+
     function resolvePlayerCollision(player) {
+      applyPlayerContactDamage(player);
       for (let i = 0; i < zombies.length; i++) {
         const z = zombies[i];
         if (!z.active) continue;
@@ -259,6 +308,7 @@
         z.animFrame = Math.floor(z.animTime * z.animFps) % 4;
       }
 
+      applyPlayerContactDamage(player);
       resolveZombieBlocking(player);
       zombies = zombies.filter((z) => z.active);
     }
@@ -272,6 +322,9 @@
       if (zombie.hitsRemaining <= 0) {
         zombie.active = false;
         killCount += 1;
+        if (onZombieKilled) {
+          onZombieKilled(zombie);
+        }
       }
     }
 
@@ -294,6 +347,9 @@
       reset,
       onBulletHit,
       resolvePlayerCollision,
+      setOnZombieKilled: function (cb) {
+        onZombieKilled = typeof cb === 'function' ? cb : null;
+      },
       getZombies: function () {
         return zombies;
       },

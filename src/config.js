@@ -36,6 +36,24 @@
       FOLLOW_SMOOTHING: 8,
     },
 
+    // Stage 3: Aiming, automatic firing & projectile settings
+    WEAPON: {
+      RANGE: 100,
+      COOLDOWN: 0.5,
+      PROJECTILE_SPEED: 760,
+      PROJECTILE_RADIUS: 3,
+      GUN_BARREL_LENGTH: 13,
+      AIM_LINE_COLOR: 'rgba(255, 224, 102, 0.55)',
+      AIM_LINE_ACTIVE_COLOR: 'rgba(255, 110, 90, 0.85)',
+      PROJECTILE_COLOR: '#ffe066',
+      PROJECTILE_CORE_COLOR: '#ffffff',
+    },
+
+    // Temporary Stage 3 test targets (disabled in normal gameplay)
+    DEBUG: {
+      ENABLE_TEST_TARGETS: false,
+    },
+
     // Stage 1: Clean modern city palette
     PALETTE: {
       outerVoid: '#11161d',

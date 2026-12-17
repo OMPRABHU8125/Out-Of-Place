@@ -126,6 +126,31 @@
     }
   }
 
+  function drawPlayerGun(ctx, player) {
+    const origin = player.getGunOrigin
+      ? player.getGunOrigin()
+      : { x: player.x + player.w / 2, y: player.y + player.h - 13 };
+    const angle = typeof player.aimAngle === 'number' ? player.aimAngle : 0;
+
+    ctx.save();
+    ctx.translate(origin.x, origin.y);
+    ctx.rotate(angle);
+
+    // Hand / grip
+    ctx.fillStyle = '#c7936e';
+    ctx.fillRect(1, -1, 4, 3);
+
+    // Gun receiver & barrel (aligned with aimAngle up to barrel length 13)
+    ctx.fillStyle = '#252c35';
+    ctx.fillRect(2, -2, 10, 4);
+    ctx.fillStyle = '#5c6773';
+    ctx.fillRect(3, -2, 9, 2);
+    ctx.fillStyle = '#8d99a6';
+    ctx.fillRect(11, -1, 2, 2);
+
+    ctx.restore();
+  }
+
   function drawPlayer(ctx, player, palette) {
     drawCharacterAt(
       ctx,
@@ -139,6 +164,7 @@
       player.isMoving,
       palette.shadowDeep
     );
+    drawPlayerGun(ctx, player);
   }
 
   function drawPreview(canvas, gender) {

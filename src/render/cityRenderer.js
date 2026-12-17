@@ -7,7 +7,7 @@
     const P = config.PALETTE;
     const Prim = Game.PixelPrimitives;
 
-    function render(ctx, layout, camera, player) {
+    function render(ctx, layout, camera, player, combatState) {
       const camState = camera.getState();
 
       // Clear full viewport in device pixels
@@ -68,6 +68,16 @@
           Prim.drawStreetProp(ctx, entry.item, config.DEPTH_SCALE, P);
         } else if (entry.type === 'player' && Game.PlayerRenderer) {
           Game.PlayerRenderer.drawPlayer(ctx, entry.item, P);
+        }
+      }
+
+      if (player && combatState && Game.CombatRenderer) {
+        if (combatState.testTargets && combatState.testTargets.length > 0) {
+          Game.CombatRenderer.drawTestTargets(ctx, combatState.testTargets);
+        }
+        if (combatState.weaponSystem) {
+          Game.CombatRenderer.drawAimLine(ctx, combatState.weaponSystem.getAimLine(), config);
+          Game.CombatRenderer.drawProjectiles(ctx, combatState.weaponSystem.getProjectiles(), config);
         }
       }
     }

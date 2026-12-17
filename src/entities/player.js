@@ -3,12 +3,18 @@
 
   const Game = (global.TangledGame = global.TangledGame || {});
 
-  function createInputTracker() {
+  function createInputTracker(targetCanvas) {
     const held = {
       up: false,
       down: false,
       left: false,
       right: false,
+    };
+
+    const mouse = {
+      x: 0,
+      y: 0,
+      hasPosition: false,
     };
 
     function setKey(e, isDown) {
@@ -39,6 +45,22 @@
 
     global.addEventListener('blur', clear);
 
+    function updateMouseFromEvent(e) {
+      if (!targetCanvas) {
+        mouse.x = e.clientX;
+        mouse.y = e.clientY;
+        mouse.hasPosition = true;
+        return;
+      }
+      const rect = targetCanvas.getBoundingClientRect();
+      mouse.x = e.clientX - rect.left;
+      mouse.y = e.clientY - rect.top;
+      mouse.hasPosition = true;
+    }
+
+    const mouseTarget = targetCanvas || global;
+    mouseTarget.addEventListener('mousemove', updateMouseFromEvent);
+
     return {
       getMoveVector: function () {
         let x = 0;
@@ -55,12 +77,20 @@
         }
         return { x, y };
       },
+      getMouseScreenPosition: function () {
+        return {
+          x: mouse.x,
+          y: mouse.y,
+          hasPosition: mouse.hasPosition,
+        };
+      },
       clear,
     };
   }
 
   function createPlayer(config) {
     const cfg = config.PLAYER;
+    const barrelLength = config.WEAPON ? config.WEAPON.GUN_BARREL_LENGTH : 13;
 
     const player = {
       x: cfg.START_X,
@@ -70,6 +100,7 @@
       speed: cfg.SPEED,
       gender: 'male',
       facing: 'down',
+      aimAngle: 0,
       isMoving: false,
       animTime: 0,
       animFrame: 0,
@@ -82,6 +113,7 @@
         this.x = cfg.START_X;
         this.y = cfg.START_Y;
         this.facing = 'down';
+        this.aimAngle = 0;
         this.isMoving = false;
         this.animTime = 0;
         this.animFrame = 0;
@@ -92,6 +124,30 @@
           x: this.x + this.w / 2,
           y: this.y + this.h / 2,
         };
+      },
+
+      getGunOrigin: function () {
+        return {
+          x: this.x + this.w / 2,
+          y: this.y + this.h - 13,
+        };
+      },
+
+      getMuzzlePosition: function () {
+        const origin = this.getGunOrigin();
+        return {
+          x: origin.x + Math.cos(this.aimAngle) * barrelLength,
+          y: origin.y + Math.sin(this.aimAngle) * barrelLength,
+        };
+      },
+
+      setAimToward: function (worldX, worldY) {
+        const origin = this.getGunOrigin();
+        const dx = worldX - origin.x;
+        const dy = worldY - origin.y;
+        if (dx !== 0 || dy !== 0) {
+          this.aimAngle = Math.atan2(dy, dx);
+        }
       },
 
       update: function (dt, input, solidObstacles, playableBounds) {

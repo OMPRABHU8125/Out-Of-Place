@@ -16,7 +16,9 @@
     const camera = Game.ViewportCamera.create(config);
     const renderer = Game.CityRenderer.create(config);
     const player = Game.Player.create(config);
-    const input = Game.Player.createInputTracker();
+    const input = Game.Player.createInputTracker(canvas);
+    const weaponSystem = Game.WeaponSystem.create(config);
+    const testTargets = Game.TestTargets.create(config);
 
     let isPlaying = false;
     let selectedGender = 'male';
@@ -41,7 +43,21 @@
     }
 
     function renderFrame() {
-      renderer.render(ctx, layout, camera, isPlaying ? player : null);
+      renderer.render(
+        ctx,
+        layout,
+        camera,
+        isPlaying ? player : null,
+        isPlaying ? { weaponSystem, testTargets: testTargets.getTargets() } : null
+      );
+    }
+
+    function updatePlayerAim() {
+      const mouseScreen = input.getMouseScreenPosition();
+      if (mouseScreen.hasPosition) {
+        const mouseWorld = camera.screenToWorld(mouseScreen.x, mouseScreen.y);
+        player.setAimToward(mouseWorld.x, mouseWorld.y);
+      }
     }
 
     function gameLoop(timestamp) {
@@ -55,6 +71,18 @@
       const center = player.getCenter();
       camera.followTarget(center.x, center.y, dt, false);
 
+      updatePlayerAim();
+
+      const activeTargets = testTargets.getTargets();
+      weaponSystem.update(
+        dt,
+        player,
+        activeTargets,
+        solidObstacles,
+        layout.playableBounds,
+        testTargets.recordHit
+      );
+
       renderFrame();
       global.requestAnimationFrame(gameLoop);
     }
@@ -67,11 +95,14 @@
 
       player.setGender(selectedGender);
       player.resetPosition();
+      weaponSystem.reset();
       input.clear();
 
       const center = player.getCenter();
       syncCanvasSize();
       camera.setFollowMode(true, center.x, center.y);
+      updatePlayerAim();
+      weaponSystem.update(0, player, testTargets.getTargets(), solidObstacles, layout.playableBounds);
 
       isPlaying = true;
       lastTimestamp = 0;
@@ -124,6 +155,8 @@
       camera,
       renderer,
       player,
+      weaponSystem,
+      testTargets,
       startGame,
       render: renderFrame,
     };

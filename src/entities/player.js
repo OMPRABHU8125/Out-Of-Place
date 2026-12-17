@@ -129,6 +129,7 @@
       h: cfg.HEIGHT,
       speed: cfg.SPEED,
       gender: 'male',
+      visualStage: 1,
       facing: 'down',
       aimAngle: 0,
       isMoving: false,
@@ -151,6 +152,7 @@
       resetPosition: function () {
         this.x = cfg.START_X;
         this.y = cfg.START_Y;
+        this.visualStage = 1;
         this.facing = 'down';
         this.aimAngle = 0;
         this.isMoving = false;

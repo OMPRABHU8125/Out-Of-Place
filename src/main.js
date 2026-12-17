@@ -19,6 +19,7 @@
     const input = Game.Player.createInputTracker(canvas);
     const randomizedControls = Game.RandomizedControls.create(config);
     const waveManager = Game.WaveManager.create(config);
+    const visualProgression = Game.VisualProgression.create(config);
     const weaponSystem = Game.WeaponSystem.create(config);
     const pickupManager = Game.PickupManager.create(config);
     const zombieManager = Game.ZombieManager.create(config, layout, solidObstacles, {
@@ -62,7 +63,9 @@
       }
 
       if (controlsCountdownEl) {
-        controlsCountdownEl.textContent = `${Math.max(0, state.secondsRemaining).toFixed(1)}s`;
+        controlsCountdownEl.textContent = state.disabled
+          ? 'FIXED'
+          : `${Math.max(0, state.secondsRemaining).toFixed(1)}s`;
       }
 
       controlsGuideEl.classList.toggle('is-warning', Boolean(state.isWarning));
@@ -108,6 +111,7 @@
               pickups: pickupManager.getPickups(),
               pickupEffects: pickupManager.getEffects(),
               waveState: waveManager.getState(),
+              visualState: visualProgression.getState(),
               isGameOver,
             }
           : null
@@ -135,6 +139,13 @@
 
       const dt = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, 0.05) : 0;
       lastTimestamp = timestamp;
+
+      const visualState = visualProgression.update(dt, waveManager.getState(), player);
+      if (visualState.isTransitioning) {
+        renderFrame();
+        global.requestAnimationFrame(gameLoop);
+        return;
+      }
 
       if (remapFlashTimer > 0) {
         remapFlashTimer = Math.max(0, remapFlashTimer - dt);
@@ -188,6 +199,7 @@
       const initialWaveState = waveManager.reset();
       player.setGender(selectedGender);
       player.resetPosition();
+      visualProgression.reset(player);
       weaponSystem.reset();
       pickupManager.reset();
       zombieManager.reset(player, initialWaveState.difficulty);
@@ -203,6 +215,7 @@
         isWarning: false,
         secondsRemaining: randomizedControls.getTimeRemaining(),
         mapping: initialMapping,
+        disabled: Boolean(config.CONTROLS.DISABLE_RANDOMIZATION),
       });
 
       const center = player.getCenter();
@@ -264,11 +277,15 @@
       player,
       randomizedControls,
       waveManager,
+      visualProgression,
       weaponSystem,
       pickupManager,
       zombieManager,
       getWaveState: function () {
         return waveManager.getState();
+      },
+      getVisualStage: function () {
+        return visualProgression.getState().stage;
       },
       isGameOver: function () {
         return isGameOver;

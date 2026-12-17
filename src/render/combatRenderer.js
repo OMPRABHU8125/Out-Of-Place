@@ -190,6 +190,90 @@
     ctx.restore();
   }
 
+  function drawVisualTransition(ctx, camState, visualState) {
+    if (!visualState || !visualState.isTransitioning) return;
+
+    const p = visualState.transitionProgress;
+    const toStage = visualState.transitionToStage;
+    const ax = visualState.anchorX;
+    const ay = visualState.anchorY;
+
+    // World-space milestone event near the survivor
+    ctx.save();
+    if (toStage === 2) {
+      // Nearby glass-breaking burst
+      const spread = p * 34;
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2 + 0.3;
+        const gx = ax + 22 + Math.cos(ang) * spread;
+        const gy = ay - 14 + Math.sin(ang) * spread * 0.6 + p * p * 18;
+        ctx.fillStyle = i % 2 === 0 ? '#bfe8f7' : '#7ec2de';
+        ctx.fillRect(Math.round(gx), Math.round(gy), 3, 3);
+      }
+    } else if (toStage === 3) {
+      // Nearby falling concrete / stone slab
+      const drop = Math.min(1, p * 2.2);
+      const slabY = ay - 46 + drop * 42;
+      ctx.fillStyle = '#5c6169';
+      ctx.fillRect(Math.round(ax + 18), Math.round(slabY), 16, 10);
+      ctx.fillStyle = '#8b929c';
+      ctx.fillRect(Math.round(ax + 18), Math.round(slabY), 16, 3);
+      if (drop >= 1) {
+        const dust = (p - 0.45) * 45;
+        ctx.fillStyle = 'rgba(160, 155, 148, 0.65)';
+        ctx.fillRect(Math.round(ax + 14 - dust * 0.3), Math.round(ay - 2), 6, 4);
+        ctx.fillRect(Math.round(ax + 32 + dust * 0.3), Math.round(ay - 2), 6, 4);
+      }
+    } else if (toStage === 4) {
+      // Abandoned clothes bundle & outfit transformation shimmer
+      ctx.fillStyle = '#4f593b';
+      ctx.fillRect(Math.round(ax + 16), Math.round(ay + 2), 12, 8);
+      ctx.fillStyle = '#8c7250';
+      ctx.fillRect(Math.round(ax + 18), Math.round(ay + 4), 8, 3);
+    }
+
+    // Transformation flash around survivor at midpoint (p ~ 0.45)
+    const flash = Math.max(0, 1 - Math.abs(p - 0.45) * 5);
+    if (flash > 0) {
+      ctx.strokeStyle = `rgba(229, 185, 76, ${flash.toFixed(2)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(ax, ay - 6, 14 + (1 - flash) * 14, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Screen-space cinematic letterbox & milestone banner
+    const w = camState.viewportWidth * camState.dpr;
+    const h = camState.viewportHeight * camState.dpr;
+    const dpr = camState.dpr;
+    const barH = Math.round(32 * dpr);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = 'rgba(10, 13, 18, 0.78)';
+    ctx.fillRect(0, 0, w, barH);
+    ctx.fillRect(0, h - barH, w, barH);
+
+    const bannerW = Math.round(400 * dpr);
+    const bannerH = Math.round(42 * dpr);
+    const bannerX = Math.round((w - bannerW) / 2);
+    const bannerY = Math.round(h - barH - bannerH - 18 * dpr);
+
+    ctx.fillStyle = 'rgba(18, 24, 32, 0.9)';
+    ctx.fillRect(bannerX, bannerY, bannerW, bannerH);
+    ctx.strokeStyle = '#e5b94c';
+    ctx.lineWidth = 2 * dpr;
+    ctx.strokeRect(bannerX, bannerY, bannerW, bannerH);
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#e5b94c';
+    ctx.font = `bold ${Math.round(13 * dpr)}px monospace`;
+    ctx.fillText(visualState.transitionTitle, w / 2, bannerY + bannerH / 2);
+    ctx.restore();
+  }
+
   Game.CombatRenderer = {
     drawAimLine,
     drawProjectiles,
@@ -198,5 +282,6 @@
     drawPickupEffects,
     drawGameOverOverlay,
     drawWaveBreakBanner,
+    drawVisualTransition,
   };
 })(window);

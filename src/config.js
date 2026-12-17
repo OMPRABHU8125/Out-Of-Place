@@ -99,11 +99,12 @@
     CONTROLS: {
       REMAP_INTERVAL: 10.0,
       WARNING_DURATION: 2.0,
+      DISABLE_RANDOMIZATION: false,
     },
 
     // Stage 7: Endless wave & difficulty progression
     WAVES: {
-      WAVE_DURATION: 60.0,
+      WAVE_DURATION: 10.0,
       BREAK_DURATION: 3.0,
       BASE_MAX_ACTIVE: 14,
       POPULATION_LINEAR_GROWTH: 3.5,
@@ -116,6 +117,16 @@
       BASE_BIG_CHANCE: 0.30,
       MAX_BIG_CHANCE: 0.72,
       BIG_CHANCE_RATE: 0.14,
+    },
+
+    // Stage 8: Synchronized city & survivor visual progression milestones
+    VISUAL_PROGRESSION: {
+      TRANSITION_DURATION: 2.6,
+      MILESTONE_WAVES: {
+        2: 3,
+        3: 5,
+        4: 7,
+      },
     },
 
     // Stage 1: Clean modern city palette

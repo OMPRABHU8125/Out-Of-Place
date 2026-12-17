@@ -6,6 +6,8 @@
   const KEYS = ['w', 'a', 's', 'd'];
   const DIRECTIONS = ['up', 'down', 'left', 'right'];
 
+  const DEFAULT_MAPPING = { w: 'up', a: 'left', s: 'down', d: 'right' };
+
   /**
    * Manages randomized WASD -> direction permutations on a pause-compatible
    * 10-second cycle with a 2-second pre-remap warning window.
@@ -14,8 +16,9 @@
     const cfg = config.CONTROLS;
     const remapInterval = cfg.REMAP_INTERVAL;
     const warningDuration = cfg.WARNING_DURATION;
+    const disableRandomization = Boolean(cfg.DISABLE_RANDOMIZATION);
 
-    let currentMapping = { w: 'up', a: 'left', s: 'down', d: 'right' };
+    let currentMapping = { ...DEFAULT_MAPPING };
     let timeUntilRemap = remapInterval;
     let paused = false;
 
@@ -56,11 +59,25 @@
     }
 
     function remapNow() {
+      if (disableRandomization) {
+        currentMapping = { ...DEFAULT_MAPPING };
+        return { ...currentMapping };
+      }
       currentMapping = generatePermutation(true);
       return { ...currentMapping };
     }
 
     function update(dt) {
+      if (disableRandomization) {
+        return {
+          remapped: false,
+          isWarning: false,
+          secondsRemaining: remapInterval,
+          mapping: { ...currentMapping },
+          disabled: true,
+        };
+      }
+
       if (paused || dt <= 0) {
         return {
           remapped: false,
@@ -90,7 +107,7 @@
     }
 
     function reset() {
-      currentMapping = generatePermutation(false);
+      currentMapping = disableRandomization ? { ...DEFAULT_MAPPING } : generatePermutation(false);
       timeUntilRemap = remapInterval;
       paused = false;
       return { ...currentMapping };

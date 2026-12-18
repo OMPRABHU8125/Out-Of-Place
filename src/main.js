@@ -35,12 +35,14 @@
     });
 
     let isPlaying = false;
+    let isBriefing = false;
     let isPaused = false;
     let isGameOver = false;
     let isSettingsOpen = false;
     let selectedGender = 'male';
     let lastTimestamp = 0;
     let survivalTime = 0;
+    let briefingTimer = 0;
     let rafId = 0;
 
     let settings = scoreManager.loadSettings();
@@ -49,6 +51,8 @@
     platform.init();
 
     const mainMenuOverlayEl = document.getElementById('survivor-select-overlay');
+    const introBriefingOverlayEl = document.getElementById('intro-briefing-overlay');
+    const introCountdownEl = document.getElementById('intro-countdown');
     const settingsOverlayEl = document.getElementById('settings-overlay');
     const pauseOverlayEl = document.getElementById('pause-overlay');
     const gameOverOverlayEl = document.getElementById('gameover-overlay');
@@ -229,6 +233,7 @@
     function returnToMainMenu() {
       stopLoop();
       isPlaying = false;
+      isBriefing = false;
       isPaused = false;
       isGameOver = false;
       isSettingsOpen = false;
@@ -240,6 +245,7 @@
       effectsManager.reset();
       input.clear();
 
+      if (introBriefingOverlayEl) introBriefingOverlayEl.classList.add('is-hidden');
       if (pauseOverlayEl) pauseOverlayEl.classList.add('is-hidden');
       if (gameOverOverlayEl) gameOverOverlayEl.classList.add('is-hidden');
       if (settingsOverlayEl) settingsOverlayEl.classList.add('is-hidden');
@@ -347,10 +353,60 @@
       scheduleNextFrame();
     }
 
+    function briefingLoop(timestamp) {
+      if (!isBriefing) return;
+
+      const dt = lastTimestamp ? Math.min((timestamp - lastTimestamp) / 1000, 0.05) : 0;
+      lastTimestamp = timestamp;
+      briefingTimer = Math.max(0, briefingTimer - dt);
+
+      if (introCountdownEl) {
+        introCountdownEl.textContent = `STARTING IN ${briefingTimer.toFixed(1)}s`;
+      }
+
+      if (briefingTimer <= 0) {
+        startGame();
+        return;
+      }
+
+      rafId = global.requestAnimationFrame(briefingLoop);
+    }
+
+    function startBriefing() {
+      stopLoop();
+      isPlaying = false;
+      isPaused = false;
+      isGameOver = false;
+      isSettingsOpen = false;
+      isBriefing = true;
+      briefingTimer = 10.0;
+      lastTimestamp = 0;
+
+      audioManager.unlock();
+      if (mainMenuOverlayEl) mainMenuOverlayEl.classList.add('is-hidden');
+      if (settingsOverlayEl) settingsOverlayEl.classList.add('is-hidden');
+      if (pauseOverlayEl) pauseOverlayEl.classList.add('is-hidden');
+      if (gameOverOverlayEl) gameOverOverlayEl.classList.add('is-hidden');
+      if (gameHudEl) gameHudEl.classList.add('is-hidden');
+      if (introBriefingOverlayEl) introBriefingOverlayEl.classList.remove('is-hidden');
+      if (introCountdownEl) introCountdownEl.textContent = 'STARTING IN 4.0s';
+
+      player.setGender(selectedGender);
+      player.resetPosition();
+      const center = player.getCenter();
+      syncCanvasSize();
+      camera.setFollowMode(true, center.x, center.y);
+      renderFrame();
+
+      rafId = global.requestAnimationFrame(briefingLoop);
+    }
+
     function startGame() {
       stopLoop();
+      isBriefing = false;
 
       if (mainMenuOverlayEl) mainMenuOverlayEl.classList.add('is-hidden');
+      if (introBriefingOverlayEl) introBriefingOverlayEl.classList.add('is-hidden');
       if (settingsOverlayEl) settingsOverlayEl.classList.add('is-hidden');
       if (pauseOverlayEl) pauseOverlayEl.classList.add('is-hidden');
       if (gameOverOverlayEl) gameOverOverlayEl.classList.add('is-hidden');
@@ -392,6 +448,7 @@
     function setupUI() {
       const cards = document.querySelectorAll('.survivor-card');
       const startBtn = document.getElementById('start-game-btn');
+      const introSkipBtn = document.getElementById('intro-skip-btn');
       const settingsBtn = document.getElementById('settings-btn');
       const settingsBackBtn = document.getElementById('settings-back-btn');
       const toggleAimBtn = document.getElementById('setting-aim-line');
@@ -438,7 +495,8 @@
         });
       });
 
-      if (startBtn) startBtn.addEventListener('click', () => { audioManager.playUiClick(); startGame(); });
+      if (startBtn) startBtn.addEventListener('click', () => { audioManager.playUiClick(); startBriefing(); });
+      if (introSkipBtn) introSkipBtn.addEventListener('click', () => { audioManager.playUiClick(); startGame(); });
       if (retryBtn) retryBtn.addEventListener('click', () => { audioManager.playUiClick(); startGame(); });
       if (pauseResumeBtn) pauseResumeBtn.addEventListener('click', () => { audioManager.playUiClick(); resumeGame(); });
       if (pauseRestartBtn) pauseRestartBtn.addEventListener('click', () => { audioManager.playUiClick(); startGame(); });
@@ -505,7 +563,9 @@
 
       global.addEventListener('keydown', (e) => {
         if (e.code === 'Escape') {
-          if (isSettingsOpen) {
+          if (isBriefing) {
+            returnToMainMenu();
+          } else if (isSettingsOpen) {
             isSettingsOpen = false;
             if (settingsOverlayEl) settingsOverlayEl.classList.add('is-hidden');
             if (mainMenuOverlayEl) mainMenuOverlayEl.classList.remove('is-hidden');
@@ -516,8 +576,14 @@
           return;
         }
 
-        if (!isPlaying && !isGameOver && !isSettingsOpen && e.code === 'Enter') {
+        if (isBriefing && (e.code === 'Enter' || e.code === 'Space')) {
+          audioManager.playUiClick();
           startGame();
+          return;
+        }
+
+        if (!isPlaying && !isBriefing && !isGameOver && !isSettingsOpen && e.code === 'Enter') {
+          startBriefing();
         }
       });
 

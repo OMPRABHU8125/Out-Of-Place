@@ -455,6 +455,53 @@ body {
   cursor: pointer;
 }
 
+.intro-panel {
+  max-width: 440px;
+}
+
+.intro-countdown {
+  display: inline-block;
+  background: #3d3115;
+  border: 1px solid #e5b94c;
+  color: #e5b94c;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 16px;
+}
+
+.intro-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 18px;
+  text-align: left;
+}
+
+.intro-item {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  background: #232c38;
+  border: 1px solid #3c4859;
+  padding: 8px 10px;
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.intro-key {
+  min-width: 96px;
+  font-weight: 700;
+  color: #e5b94c;
+  flex-shrink: 0;
+}
+
+.intro-desc {
+  color: #e6ecf2;
+}
+
 .select-panel,
 .hud-panel {
   user-select: none;

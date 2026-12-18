@@ -14,17 +14,17 @@
     <section id="game-hud" class="game-hud is-hidden" aria-label="Game status HUD">
       <div class="hud-panel">
         <div class="hud-health-row">
-          <span class="hud-label">HP</span>
+          <span class="hud-label hud-hp-label">HP</span>
           <div class="hud-health-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
             <div id="hud-health-fill" class="hud-health-fill"></div>
           </div>
-          <span id="hud-health-text" class="hud-value">100 / 100</span>
+          <span id="hud-health-text" class="hud-value hud-value-hp">100 / 100</span>
         </div>
 
         <div class="hud-stats-grid">
           <div class="hud-stat">
             <span class="hud-label">WAVE</span>
-            <span id="hud-wave" class="hud-value">1</span>
+            <span id="hud-wave" class="hud-value hud-value-primary">1</span>
           </div>
           <div class="hud-stat">
             <span id="hud-wave-timer-label" class="hud-label">WAVE TIME</span>
@@ -40,10 +40,62 @@
           </div>
           <div class="hud-stat">
             <span class="hud-label">SCORE</span>
-            <span id="hud-score" class="hud-value hud-accent">0</span>
+            <span id="hud-score" class="hud-value hud-value-primary hud-accent">0</span>
           </div>
         </div>
       </div>
+
+      <aside class="gameplay-guide" aria-label="Controls and abilities guide">
+        <div class="guide-title">GUIDE</div>
+        <ul class="guide-list">
+          <li class="guide-item">
+            <svg class="guide-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="4" y="1" width="4" height="4" fill="#e5b94c"/>
+              <rect x="1" y="6" width="3" height="4" fill="#e5b94c"/>
+              <rect x="5" y="6" width="3" height="4" fill="#e5b94c"/>
+              <rect x="9" y="6" width="2" height="4" fill="#e5b94c"/>
+            </svg>
+            <span class="guide-text"><strong class="guide-key">WASD</strong> Move</span>
+          </li>
+          <li class="guide-item">
+            <svg class="guide-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="5" y="1" width="2" height="3" fill="#e5b94c"/>
+              <rect x="5" y="8" width="2" height="3" fill="#e5b94c"/>
+              <rect x="1" y="5" width="3" height="2" fill="#e5b94c"/>
+              <rect x="8" y="5" width="3" height="2" fill="#e5b94c"/>
+              <rect x="5" y="5" width="2" height="2" fill="#ffffff"/>
+            </svg>
+            <span class="guide-text"><strong class="guide-key">Mouse</strong> Aim &amp; shoot</span>
+          </li>
+          <li class="guide-item">
+            <svg class="guide-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="6" y="1" width="3" height="3" fill="#e5b94c"/>
+              <rect x="3" y="4" width="5" height="2" fill="#e5b94c"/>
+              <rect x="4" y="6" width="5" height="2" fill="#ffe066"/>
+              <rect x="3" y="8" width="3" height="3" fill="#e5b94c"/>
+            </svg>
+            <span class="guide-text"><strong class="guide-key">Random Ability</strong> Every 4s</span>
+          </li>
+          <li class="guide-item">
+            <svg class="guide-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="1" y="5" width="3" height="2" fill="#5998b8"/>
+              <rect x="4" y="4" width="3" height="4" fill="#7ce8ff"/>
+              <rect x="7" y="3" width="4" height="6" fill="#ffffff"/>
+            </svg>
+            <span class="guide-text"><strong class="guide-key">Dash</strong> Fast random burst</span>
+          </li>
+          <li class="guide-item">
+            <svg class="guide-icon" viewBox="0 0 12 12" shape-rendering="crispEdges" aria-hidden="true">
+              <rect x="3" y="2" width="6" height="2" fill="#7ce8ff"/>
+              <rect x="2" y="4" width="2" height="4" fill="#7ce8ff"/>
+              <rect x="8" y="4" width="2" height="4" fill="#7ce8ff"/>
+              <rect x="3" y="8" width="6" height="2" fill="#7ce8ff"/>
+              <rect x="5" y="5" width="2" height="2" fill="#ffffff"/>
+            </svg>
+            <span class="guide-text"><strong class="guide-key">Teleport</strong> Near zombies</span>
+          </li>
+        </ul>
+      </aside>
     </section>
 
     <!-- Main Menu & Survivor Selection -->

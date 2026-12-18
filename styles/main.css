@@ -265,32 +265,43 @@ body {
 
 .game-hud {
   position: absolute;
-  top: 14px;
-  left: 14px;
+  inset: 14px 14px auto 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
   z-index: 5;
   pointer-events: none;
 }
 
 .hud-panel {
-  background: rgba(18, 24, 32, 0.88);
-  border: 2px solid #3c4859;
-  padding: 10px 12px;
-  min-width: 248px;
+  background: rgba(18, 24, 32, 0.9);
+  border: 2px solid #455264;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  padding: 12px 14px;
+  min-width: 286px;
   color: #e6ecf2;
 }
 
 .hud-health-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  padding-bottom: 10px;
   margin-bottom: 10px;
+  border-bottom: 1px solid #323d4d;
+}
+
+.hud-hp-label {
+  font-size: 13px;
+  color: #d6e0eb;
 }
 
 .hud-health-bar {
   flex: 1;
-  height: 12px;
-  background: #141a22;
-  border: 1px solid #4c5b6e;
+  height: 16px;
+  background: #12171f;
+  border: 2px solid #55657a;
 }
 
 .hud-health-fill {
@@ -310,31 +321,92 @@ body {
 
 .hud-stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  gap: 8px 14px;
+  grid-template-columns: repeat(3, minmax(68px, auto));
+  gap: 10px 18px;
 }
 
 .hud-stat {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
 }
 
 .hud-label {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 0.6px;
-  color: #9aa7b8;
+  letter-spacing: 0.7px;
+  color: #a9b8ca;
 }
 
 .hud-value {
-  font-size: 13px;
+  font-size: 16px;
   font-weight: 700;
-  color: #eef2f5;
+  line-height: 1.15;
+  color: #ffffff;
+}
+
+.hud-value-hp {
+  font-size: 16px;
+  min-width: 82px;
+  text-align: right;
+}
+
+.hud-value-primary {
+  font-size: 18px;
 }
 
 .hud-accent {
   color: #e5b94c;
+}
+
+.gameplay-guide {
+  background: rgba(18, 24, 32, 0.88);
+  border: 2px solid #455264;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  padding: 9px 12px;
+  font-family: 'Courier New', Courier, monospace;
+  color: #e6ecf2;
+  min-width: 224px;
+  user-select: none;
+}
+
+.guide-title {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: #e5b94c;
+  padding-bottom: 5px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid #323d4d;
+}
+
+.guide-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.guide-item {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.guide-icon {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.guide-text {
+  color: #c9d4e0;
+}
+
+.guide-key {
+  color: #ffffff;
 }
 
 .record-badge {
@@ -389,13 +461,38 @@ body {
 }
 
 @media (max-width: 900px), (max-height: 640px) {
+  .game-hud {
+    inset: 10px 10px auto 10px;
+  }
+
   .hud-panel {
-    min-width: 210px;
-    padding: 8px 10px;
+    min-width: 236px;
+    padding: 9px 11px;
   }
 
   .hud-stats-grid {
-    gap: 6px 10px;
+    gap: 7px 12px;
+  }
+
+  .hud-label {
+    font-size: 11px;
+  }
+
+  .hud-value {
+    font-size: 14px;
+  }
+
+  .hud-value-primary {
+    font-size: 15px;
+  }
+
+  .gameplay-guide {
+    min-width: 190px;
+    padding: 7px 9px;
+  }
+
+  .guide-item {
+    font-size: 11px;
   }
 
   .select-panel {

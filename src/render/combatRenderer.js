@@ -274,12 +274,87 @@
     ctx.restore();
   }
 
+  function drawEffects(ctx, effectsState) {
+    if (!effectsState) return;
+
+    const mf = effectsState.muzzleFlash;
+    if (mf && mf.life > 0) {
+      ctx.save();
+      ctx.translate(mf.x, mf.y);
+      ctx.rotate(mf.angle);
+      ctx.fillStyle = '#ffe066';
+      ctx.fillRect(0, -3, 8, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(1, -1.5, 5, 3);
+      ctx.restore();
+    }
+
+    const particles = effectsState.particles;
+    if (particles && particles.length > 0) {
+      ctx.save();
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(Math.round(p.x - p.size / 2), Math.round(p.y - p.size / 2), p.size, p.size);
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawDamageVignette(ctx, camState, alpha) {
+    if (!alpha || alpha <= 0) return;
+
+    const w = camState.viewportWidth * camState.dpr;
+    const h = camState.viewportHeight * camState.dpr;
+    const border = Math.round(18 * camState.dpr);
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = `rgba(220, 48, 48, ${alpha.toFixed(2)})`;
+    ctx.fillRect(0, 0, w, border);
+    ctx.fillRect(0, h - border, w, border);
+    ctx.fillRect(0, border, border, h - border * 2);
+    ctx.fillRect(w - border, border, border, h - border * 2);
+    ctx.restore();
+  }
+
+  function drawAbilityEffects(ctx, abilityState) {
+    if (!abilityState) return;
+
+    const afterimages = abilityState.afterimages;
+    if (afterimages && afterimages.length > 0 && Game.PlayerRenderer && Game.PlayerRenderer.drawAfterimage) {
+      for (let i = 0; i < afterimages.length; i++) {
+        Game.PlayerRenderer.drawAfterimage(ctx, afterimages[i]);
+      }
+    }
+
+    const blinkRings = abilityState.blinkRings;
+    if (blinkRings && blinkRings.length > 0) {
+      ctx.save();
+      for (let i = 0; i < blinkRings.length; i++) {
+        const r = blinkRings[i];
+        const progress = 1 - Math.max(0, r.life / r.maxLife);
+        ctx.globalAlpha = Math.max(0, 1 - progress);
+        ctx.strokeStyle = r.color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(r.x, r.y, 8 + progress * 20, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
   Game.CombatRenderer = {
     drawAimLine,
     drawProjectiles,
     drawTestTargets,
     drawPickups,
     drawPickupEffects,
+    drawEffects,
+    drawDamageVignette,
+    drawAbilityEffects,
     drawGameOverOverlay,
     drawWaveBreakBanner,
     drawVisualTransition,

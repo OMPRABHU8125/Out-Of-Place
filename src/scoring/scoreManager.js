@@ -60,8 +60,9 @@
 
     function getDefaultSettings() {
       return {
-        randomControlsEnabled: !(config.CONTROLS && config.CONTROLS.DISABLE_RANDOMIZATION),
         showAimLine: true,
+        sfxVolume: config.AUDIO ? config.AUDIO.DEFAULT_SFX_VOLUME : 0.6,
+        muted: config.AUDIO ? Boolean(config.AUDIO.DEFAULT_MUTED) : false,
       };
     }
 
@@ -72,12 +73,13 @@
         if (!raw) return defaults;
         const parsed = JSON.parse(raw);
         return {
-          randomControlsEnabled:
-            typeof parsed.randomControlsEnabled === 'boolean'
-              ? parsed.randomControlsEnabled
-              : defaults.randomControlsEnabled,
           showAimLine:
             typeof parsed.showAimLine === 'boolean' ? parsed.showAimLine : defaults.showAimLine,
+          sfxVolume:
+            typeof parsed.sfxVolume === 'number'
+              ? Math.max(0, Math.min(1, parsed.sfxVolume))
+              : defaults.sfxVolume,
+          muted: typeof parsed.muted === 'boolean' ? parsed.muted : defaults.muted,
         };
       } catch (e) {
         return defaults;

@@ -263,6 +263,10 @@
   }
 
   function drawPlayer(ctx, player, palette) {
+    if (player.isBlinking) {
+      return;
+    }
+
     drawCharacterAt(
       ctx,
       player.x,
@@ -312,8 +316,33 @@
     ctx.restore();
   }
 
+  function drawAfterimage(ctx, img) {
+    const alpha = Math.max(0, (img.life / img.maxLife) * 0.48);
+    if (alpha <= 0) return;
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    drawCharacterAt(
+      ctx,
+      img.x,
+      img.y,
+      img.w,
+      img.h,
+      img.gender,
+      img.facing,
+      img.animFrame,
+      true,
+      null,
+      img.visualStage || 1
+    );
+    ctx.fillStyle = 'rgba(124, 232, 255, 0.28)';
+    ctx.fillRect(Math.round(img.x - 2), Math.round(img.y - 12), img.w + 4, img.h + 12);
+    ctx.restore();
+  }
+
   Game.PlayerRenderer = {
     drawPlayer,
+    drawAfterimage,
     drawPreview,
   };
 })(window);

@@ -17,15 +17,20 @@
     const renderer = Game.CityRenderer.create(config);
     const player = Game.Player.create(config);
     const input = Game.Player.createInputTracker(canvas);
-    const randomizedControls = Game.RandomizedControls.create(config);
+    const randomAbilitySystem = Game.RandomAbilitySystem.create(config, layout, solidObstacles);
     const waveManager = Game.WaveManager.create(config);
     const visualProgression = Game.VisualProgression.create(config);
     const scoreManager = Game.ScoreManager.create(config);
+    const audioManager = Game.AudioManager.create(config);
+    const effectsManager = Game.EffectsManager.create(config);
+    const platform = Game.Platform.create();
     const weaponSystem = Game.WeaponSystem.create(config);
     const pickupManager = Game.PickupManager.create(config);
     const zombieManager = Game.ZombieManager.create(config, layout, solidObstacles, {
       onZombieKilled: function (zombie) {
         pickupManager.tryDropFromZombie(zombie);
+        effectsManager.spawnDeathBurst(zombie);
+        audioManager.playZombieDeath();
       },
     });
 
@@ -36,11 +41,12 @@
     let selectedGender = 'male';
     let lastTimestamp = 0;
     let survivalTime = 0;
-    let remapFlashTimer = 0;
     let rafId = 0;
 
     let settings = scoreManager.loadSettings();
-    randomizedControls.setDisabled(!settings.randomControlsEnabled);
+    audioManager.setVolume(settings.sfxVolume);
+    audioManager.setMuted(settings.muted);
+    platform.init();
 
     const mainMenuOverlayEl = document.getElementById('survivor-select-overlay');
     const settingsOverlayEl = document.getElementById('settings-overlay');
@@ -63,51 +69,6 @@
     const gameOverScoreEl = document.getElementById('gameover-score');
     const gameOverHighScoreEl = document.getElementById('gameover-highscore');
     const gameOverRecordBadgeEl = document.getElementById('gameover-record-badge');
-
-    const controlsGuideEl = document.getElementById('controls-guide');
-    const controlsCountdownEl = document.getElementById('controls-countdown');
-    const controlsWarningEl = document.getElementById('controls-warning');
-    const keyDirEls = {
-      w: document.querySelector('[data-key-dir="w"]'),
-      a: document.querySelector('[data-key-dir="a"]'),
-      s: document.querySelector('[data-key-dir="s"]'),
-      d: document.querySelector('[data-key-dir="d"]'),
-    };
-    const DIR_LABELS = {
-      up: '↑ U',
-      down: '↓ D',
-      left: '← L',
-      right: '→ R',
-    };
-
-    function syncControlsGuide(state) {
-      if (!controlsGuideEl) return;
-
-      const mapping = state.mapping;
-      const keys = ['w', 'a', 's', 'd'];
-      for (let i = 0; i < keys.length; i++) {
-        const k = keys[i];
-        if (keyDirEls[k] && mapping[k]) {
-          keyDirEls[k].textContent = DIR_LABELS[mapping[k]] || mapping[k];
-        }
-      }
-
-      if (controlsCountdownEl) {
-        controlsCountdownEl.textContent = state.disabled
-          ? 'FIXED'
-          : `${Math.max(0, state.secondsRemaining).toFixed(1)}s`;
-      }
-
-      controlsGuideEl.classList.toggle('is-warning', Boolean(state.isWarning));
-      controlsGuideEl.classList.toggle('is-remapped', remapFlashTimer > 0 && !state.isWarning);
-
-      if (controlsWarningEl) {
-        controlsWarningEl.classList.toggle('is-hidden', !state.isWarning);
-        if (state.isWarning) {
-          controlsWarningEl.textContent = `CONTROLS SWAP IN ${Math.max(0, state.secondsRemaining).toFixed(1)}s!`;
-        }
-      }
-    }
 
     function syncMenuHighScore() {
       if (menuHighScoreEl) {
@@ -197,6 +158,8 @@
               zombies: zombieManager.getZombies(),
               pickups: pickupManager.getPickups(),
               pickupEffects: pickupManager.getEffects(),
+              effectsState: effectsManager.getState(),
+              abilityState: randomAbilitySystem.getState(),
               waveState: waveManager.getState(),
               visualState: visualProgression.getState(),
               showAimLine: settings.showAimLine,
@@ -213,14 +176,18 @@
       isPaused = false;
       stopLoop();
       input.clear();
+      platform.gameplayStop();
+      audioManager.playGameOver();
 
       const kills = zombieManager.getKillCount();
       const finalScore = scoreManager.calculateScore(survivalTime, kills);
       const record = scoreManager.saveHighScore(finalScore);
+      if (record.isNewRecord) {
+        platform.happyTime();
+      }
 
       if (pauseOverlayEl) pauseOverlayEl.classList.add('is-hidden');
       if (gameHudEl) gameHudEl.classList.add('is-hidden');
-      if (controlsGuideEl) controlsGuideEl.classList.add('is-hidden');
 
       if (gameOverTimeEl) gameOverTimeEl.textContent = scoreManager.formatTime(survivalTime);
       if (gameOverKillsEl) gameOverKillsEl.textContent = String(kills);
@@ -239,7 +206,9 @@
       if (!isPlaying || isPaused || isGameOver) return;
       isPaused = true;
       waveManager.setPaused(true);
-      randomizedControls.setPaused(true);
+      randomAbilitySystem.setPaused(true);
+      audioManager.setPaused(true);
+      platform.gameplayStop();
       input.clear();
       if (pauseOverlayEl) pauseOverlayEl.classList.remove('is-hidden');
       renderFrame();
@@ -249,7 +218,9 @@
       if (!isPlaying || !isPaused || isGameOver) return;
       isPaused = false;
       waveManager.setPaused(false);
-      randomizedControls.setPaused(false);
+      randomAbilitySystem.setPaused(false);
+      audioManager.setPaused(false);
+      platform.gameplayStart();
       lastTimestamp = 0;
       if (pauseOverlayEl) pauseOverlayEl.classList.add('is-hidden');
       scheduleNextFrame();
@@ -262,14 +233,17 @@
       isGameOver = false;
       isSettingsOpen = false;
       waveManager.setPaused(false);
-      randomizedControls.setPaused(false);
+      randomAbilitySystem.setPaused(false);
+      randomAbilitySystem.reset(player);
+      audioManager.setPaused(false);
+      platform.gameplayStop();
+      effectsManager.reset();
       input.clear();
 
       if (pauseOverlayEl) pauseOverlayEl.classList.add('is-hidden');
       if (gameOverOverlayEl) gameOverOverlayEl.classList.add('is-hidden');
       if (settingsOverlayEl) settingsOverlayEl.classList.add('is-hidden');
       if (gameHudEl) gameHudEl.classList.add('is-hidden');
-      if (controlsGuideEl) controlsGuideEl.classList.add('is-hidden');
       if (mainMenuOverlayEl) mainMenuOverlayEl.classList.remove('is-hidden');
 
       syncMenuHighScore();
@@ -302,24 +276,35 @@
 
       survivalTime += dt;
 
-      if (remapFlashTimer > 0) {
-        remapFlashTimer = Math.max(0, remapFlashTimer - dt);
-      }
-
-      const ctrlState = randomizedControls.update(dt);
-      if (ctrlState.remapped) {
-        input.setKeyMapping(ctrlState.mapping);
-        remapFlashTimer = 0.6;
-      }
-      syncControlsGuide(ctrlState);
-
       const waveState = waveManager.update(dt);
+      if (waveState.waveStarted || waveState.breakStarted) {
+        audioManager.playWaveTransition();
+      }
 
-      player.update(dt, input, solidObstacles, layout.playableBounds);
+      const prevHealth = player.health;
+      if (!randomAbilitySystem.isDashing()) {
+        player.update(dt, input, solidObstacles, layout.playableBounds);
+      }
       zombieManager.resolvePlayerCollision(player);
       zombieManager.update(dt, player, waveState);
-      pickupManager.update(dt, player);
 
+      const abilityState = randomAbilitySystem.update(dt, player, zombieManager.getZombies());
+      if (abilityState.activated || abilityState.event === 'teleported') {
+        audioManager.playRemap();
+      }
+      if (player.health < prevHealth) {
+        effectsManager.triggerDamageVignette();
+        audioManager.playPlayerDamage();
+      }
+
+      const healthBeforePickup = player.health;
+      const pickupsBefore = pickupManager.getPickups().length;
+      pickupManager.update(dt, player);
+      if (pickupManager.getPickups().length < pickupsBefore || player.health > healthBeforePickup) {
+        audioManager.playPickup();
+      }
+
+      effectsManager.update(dt);
       syncHUD(waveState);
 
       if (player.health <= 0) {
@@ -338,7 +323,24 @@
         zombieManager.getZombies(),
         solidObstacles,
         layout.playableBounds,
-        zombieManager.onBulletHit
+        function (zombie, proj, hit) {
+          zombieManager.onBulletHit(zombie);
+          if (hit) {
+            effectsManager.spawnHitSparks(hit.x, hit.y, '#ffe066');
+          }
+          if (zombie && zombie.active) {
+            audioManager.playZombieHit();
+          }
+        },
+        {
+          onShot: function (x, y, angle) {
+            effectsManager.spawnMuzzleFlash(x, y, angle);
+            audioManager.playShoot();
+          },
+          onObstacleHit: function (proj) {
+            effectsManager.spawnHitSparks(proj.x, proj.y, '#b8c0c8');
+          },
+        }
       );
 
       renderFrame();
@@ -353,33 +355,26 @@
       if (pauseOverlayEl) pauseOverlayEl.classList.add('is-hidden');
       if (gameOverOverlayEl) gameOverOverlayEl.classList.add('is-hidden');
       if (gameHudEl) gameHudEl.classList.remove('is-hidden');
-      if (controlsGuideEl) controlsGuideEl.classList.remove('is-hidden');
 
       isGameOver = false;
       isPaused = false;
       isSettingsOpen = false;
       survivalTime = 0;
-      remapFlashTimer = 0;
 
-      randomizedControls.setDisabled(!settings.randomControlsEnabled);
+      audioManager.setPaused(false);
+      audioManager.unlock();
       const initialWaveState = waveManager.reset();
       player.setGender(selectedGender);
       player.resetPosition();
       visualProgression.reset(player);
       weaponSystem.reset();
       pickupManager.reset();
+      effectsManager.reset();
+      randomAbilitySystem.reset(player);
       zombieManager.reset(player, initialWaveState.difficulty);
       input.clear();
+      platform.gameplayStart();
 
-      const initialMapping = randomizedControls.reset();
-      input.setKeyMapping(initialMapping);
-      syncControlsGuide({
-        remapped: false,
-        isWarning: false,
-        secondsRemaining: randomizedControls.getTimeRemaining(),
-        mapping: initialMapping,
-        disabled: !settings.randomControlsEnabled,
-      });
       syncHUD(initialWaveState);
 
       const center = player.getCenter();
@@ -399,8 +394,9 @@
       const startBtn = document.getElementById('start-game-btn');
       const settingsBtn = document.getElementById('settings-btn');
       const settingsBackBtn = document.getElementById('settings-back-btn');
-      const toggleRandomBtn = document.getElementById('setting-random-controls');
       const toggleAimBtn = document.getElementById('setting-aim-line');
+      const toggleMuteBtn = document.getElementById('setting-mute-audio');
+      const sfxVolumeSlider = document.getElementById('setting-sfx-volume');
       const resetHighScoreBtn = document.getElementById('setting-reset-highscore');
 
       const pauseResumeBtn = document.getElementById('pause-resume-btn');
@@ -410,17 +406,20 @@
       const gameOverMenuBtn = document.getElementById('gameover-menu-btn');
 
       function syncSettingsUI() {
-        if (toggleRandomBtn) {
-          const on = settings.randomControlsEnabled;
-          toggleRandomBtn.textContent = on ? 'ON' : 'OFF';
-          toggleRandomBtn.classList.toggle('is-on', on);
-          toggleRandomBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-        }
         if (toggleAimBtn) {
           const on = settings.showAimLine;
           toggleAimBtn.textContent = on ? 'ON' : 'OFF';
           toggleAimBtn.classList.toggle('is-on', on);
           toggleAimBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+        if (toggleMuteBtn) {
+          const on = !settings.muted;
+          toggleMuteBtn.textContent = on ? 'ON' : 'OFF';
+          toggleMuteBtn.classList.toggle('is-on', on);
+          toggleMuteBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        }
+        if (sfxVolumeSlider) {
+          sfxVolumeSlider.value = String(Math.round((settings.sfxVolume || 0) * 100));
         }
       }
 
@@ -439,12 +438,12 @@
         });
       });
 
-      if (startBtn) startBtn.addEventListener('click', startGame);
-      if (retryBtn) retryBtn.addEventListener('click', startGame);
-      if (pauseResumeBtn) pauseResumeBtn.addEventListener('click', resumeGame);
-      if (pauseRestartBtn) pauseRestartBtn.addEventListener('click', startGame);
-      if (pauseMenuBtn) pauseMenuBtn.addEventListener('click', returnToMainMenu);
-      if (gameOverMenuBtn) gameOverMenuBtn.addEventListener('click', returnToMainMenu);
+      if (startBtn) startBtn.addEventListener('click', () => { audioManager.playUiClick(); startGame(); });
+      if (retryBtn) retryBtn.addEventListener('click', () => { audioManager.playUiClick(); startGame(); });
+      if (pauseResumeBtn) pauseResumeBtn.addEventListener('click', () => { audioManager.playUiClick(); resumeGame(); });
+      if (pauseRestartBtn) pauseRestartBtn.addEventListener('click', () => { audioManager.playUiClick(); startGame(); });
+      if (pauseMenuBtn) pauseMenuBtn.addEventListener('click', () => { audioManager.playUiClick(); returnToMainMenu(); });
+      if (gameOverMenuBtn) gameOverMenuBtn.addEventListener('click', () => { audioManager.playUiClick(); returnToMainMenu(); });
 
       if (settingsBtn) {
         settingsBtn.addEventListener('click', () => {
@@ -463,24 +462,37 @@
         });
       }
 
-      if (toggleRandomBtn) {
-        toggleRandomBtn.addEventListener('click', () => {
-          settings = scoreManager.saveSettings({
-            ...settings,
-            randomControlsEnabled: !settings.randomControlsEnabled,
-          });
-          randomizedControls.setDisabled(!settings.randomControlsEnabled);
-          syncSettingsUI();
-        });
-      }
-
       if (toggleAimBtn) {
         toggleAimBtn.addEventListener('click', () => {
           settings = scoreManager.saveSettings({
             ...settings,
             showAimLine: !settings.showAimLine,
           });
+          audioManager.playUiClick();
           syncSettingsUI();
+        });
+      }
+
+      if (toggleMuteBtn) {
+        toggleMuteBtn.addEventListener('click', () => {
+          settings = scoreManager.saveSettings({
+            ...settings,
+            muted: !settings.muted,
+          });
+          audioManager.setMuted(settings.muted);
+          audioManager.playUiClick();
+          syncSettingsUI();
+        });
+      }
+
+      if (sfxVolumeSlider) {
+        sfxVolumeSlider.addEventListener('input', () => {
+          const vol = Math.max(0, Math.min(1, Number(sfxVolumeSlider.value) / 100));
+          settings = scoreManager.saveSettings({
+            ...settings,
+            sfxVolume: vol,
+          });
+          audioManager.setVolume(vol);
         });
       }
 
@@ -518,6 +530,12 @@
       renderFrame();
     });
 
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && isPlaying && !isPaused && !isGameOver) {
+        pauseGame();
+      }
+    });
+
     setupUI();
     syncCanvasSize();
     renderFrame();
@@ -528,10 +546,13 @@
       camera,
       renderer,
       player,
-      randomizedControls,
+      randomAbilitySystem,
       waveManager,
       visualProgression,
       scoreManager,
+      audioManager,
+      effectsManager,
+      platform,
       weaponSystem,
       pickupManager,
       zombieManager,

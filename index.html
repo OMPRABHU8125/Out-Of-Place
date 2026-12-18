@@ -46,25 +46,11 @@
       </div>
     </section>
 
-    <aside id="controls-guide" class="controls-guide is-hidden" aria-label="Active movement key mapping">
-      <div class="controls-header">
-        <span class="controls-label">CONTROLS</span>
-        <span id="controls-countdown" class="controls-countdown">10.0s</span>
-      </div>
-      <div id="controls-warning" class="controls-warning is-hidden">SWAP IN 2.0s!</div>
-      <div class="controls-keys">
-        <div class="key-pill"><span class="key-cap">W</span><span class="key-dir" data-key-dir="w">↑</span></div>
-        <div class="key-pill"><span class="key-cap">A</span><span class="key-dir" data-key-dir="a">←</span></div>
-        <div class="key-pill"><span class="key-cap">S</span><span class="key-dir" data-key-dir="s">↓</span></div>
-        <div class="key-pill"><span class="key-cap">D</span><span class="key-dir" data-key-dir="d">→</span></div>
-      </div>
-    </aside>
-
     <!-- Main Menu & Survivor Selection -->
     <section id="survivor-select-overlay" class="select-overlay" aria-label="Main Menu">
       <div class="select-panel">
         <h1 class="select-title">ONE MORE TRY</h1>
-        <p class="select-subtitle">Survive the outbreak. Master the shifting controls.</p>
+        <p class="select-subtitle">Survive the outbreak. Adapt to sudden random abilities.</p>
 
         <div class="highscore-banner">
           <span class="highscore-label">HIGH SCORE</span>
@@ -97,12 +83,16 @@
 
         <div class="settings-list">
           <div class="setting-row">
-            <span class="setting-name">Randomized Controls (10s)</span>
-            <button type="button" id="setting-random-controls" class="toggle-btn" aria-pressed="true">ON</button>
-          </div>
-          <div class="setting-row">
             <span class="setting-name">Show Aiming Line</span>
             <button type="button" id="setting-aim-line" class="toggle-btn" aria-pressed="true">ON</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-name">Sound Effects</span>
+            <button type="button" id="setting-mute-audio" class="toggle-btn is-on" aria-pressed="true">ON</button>
+          </div>
+          <div class="setting-row">
+            <span class="setting-name">SFX Volume</span>
+            <input type="range" id="setting-sfx-volume" class="volume-slider" min="0" max="100" value="60" aria-label="SFX Volume" />
           </div>
           <div class="setting-row">
             <span class="setting-name">Local High Score</span>
@@ -166,10 +156,13 @@
   <script defer src="src/map/cityLayout.js"></script>
   <script defer src="src/physics/collision.js"></script>
   <script defer src="src/entities/player.js"></script>
-  <script defer src="src/input/randomizedControls.js"></script>
+  <script defer src="src/abilities/randomAbilitySystem.js"></script>
   <script defer src="src/waves/waveManager.js"></script>
   <script defer src="src/progression/visualProgression.js"></script>
   <script defer src="src/scoring/scoreManager.js"></script>
+  <script defer src="src/audio/audioManager.js"></script>
+  <script defer src="src/effects/effectsManager.js"></script>
+  <script defer src="src/platform/crazyGamesAdapter.js"></script>
   <script defer src="src/ai/zombieNavigation.js"></script>
   <script defer src="src/entities/zombieManager.js"></script>
   <script defer src="src/camera/viewportCamera.js"></script>

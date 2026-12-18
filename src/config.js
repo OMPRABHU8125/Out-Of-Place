@@ -95,11 +95,15 @@
       HEALTH_RESTORE: 25,
     },
 
-    // Stage 6: Randomized movement controls
-    CONTROLS: {
-      REMAP_INTERVAL: 10.0,
-      WARNING_DURATION: 2.0,
-      DISABLE_RANDOMIZATION: false,
+    // Random Ability System (replaces randomized controls)
+    ABILITIES: {
+      INTERVAL: 2.0,
+      DASH_SPEED: 720,
+      DASH_DURATION: 0.22,
+      TELEPORT_BLINK_DURATION: 0.65,
+      TELEPORT_MIN_DIST: 110,
+      TELEPORT_MAX_DIST: 360,
+      TELEPORT_ZOMBIE_SAFE_RADIUS: 48,
     },
 
     // Stage 7: Endless wave & difficulty progression
@@ -135,6 +139,16 @@
       POINTS_PER_KILL: 50,
       HIGH_SCORE_STORAGE_KEY: 'one_more_try_high_score_v1',
       SETTINGS_STORAGE_KEY: 'one_more_try_settings_v1',
+    },
+
+    // Stage 10: Audio & visual feedback settings
+    AUDIO: {
+      DEFAULT_SFX_VOLUME: 0.6,
+      DEFAULT_MUTED: false,
+    },
+
+    EFFECTS: {
+      MAX_PARTICLES: 120,
     },
 
     // Stage 1: Clean modern city palette

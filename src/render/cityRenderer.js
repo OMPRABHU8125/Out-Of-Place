@@ -6,6 +6,44 @@
   function createCityRenderer(config) {
     const P = config.PALETTE;
     const Prim = Game.PixelPrimitives;
+    const staticGroundCache = {};
+
+    function getStaticGroundCanvas(layout, stage) {
+      if (staticGroundCache[stage]) {
+        return staticGroundCache[stage];
+      }
+
+      const offscreen = document.createElement('canvas');
+      offscreen.width = layout.worldWidth;
+      offscreen.height = layout.worldHeight;
+      const octx = offscreen.getContext('2d');
+      if (!octx) return null;
+
+      octx.imageSmoothingEnabled = false;
+
+      // Outer perimeter ground
+      const outerCol = stage >= 4 ? '#15191f' : stage === 3 ? '#1a2129' : P.outerGround;
+      Prim.rect(octx, 0, 0, layout.worldWidth, layout.worldHeight, outerCol);
+
+      // Playable asphalt base
+      const pb = layout.playableBounds;
+      const asphaltCol = stage === 1 ? P.asphalt : stage === 2 ? '#303640' : stage === 3 ? '#292d34' : '#212328';
+      Prim.rect(octx, pb.x, pb.y, pb.w, pb.h, asphaltCol);
+
+      drawAsphaltTexture(octx, pb, stage);
+      drawRoadMarkings(octx, layout, stage);
+      drawSidewalks(octx, layout, stage);
+
+      for (let i = 0; i < layout.props.length; i++) {
+        const prop = layout.props[i];
+        if (prop.kind === 'manhole') {
+          Prim.drawStreetProp(octx, prop, config.DEPTH_SCALE, P, stage, 0);
+        }
+      }
+
+      staticGroundCache[stage] = offscreen;
+      return offscreen;
+    }
 
     function render(ctx, layout, camera, player, combatState) {
       const camState = camera.getState();
@@ -21,34 +59,14 @@
       // Apply world-to-screen camera transform
       camera.applyTransform(ctx);
 
-      // Outer perimeter ground
-      const outerCol = stage >= 4 ? '#15191f' : stage === 3 ? '#1a2129' : P.outerGround;
-      Prim.rect(ctx, 0, 0, layout.worldWidth, layout.worldHeight, outerCol);
-
-      // Playable asphalt base
-      const pb = layout.playableBounds;
-      const asphaltCol = stage === 1 ? P.asphalt : stage === 2 ? '#303640' : stage === 3 ? '#292d34' : '#212328';
-      Prim.rect(ctx, pb.x, pb.y, pb.w, pb.h, asphaltCol);
-
-      // Subtle asphalt pixel texture
-      drawAsphaltTexture(ctx, pb, stage);
-
-      // Road lane markings and crosswalks
-      drawRoadMarkings(ctx, layout, stage);
-
-      // Sidewalks and curbs for each city block
-      drawSidewalks(ctx, layout, stage);
+      const groundCanvas = getStaticGroundCanvas(layout, stage);
+      if (groundCanvas) {
+        ctx.drawImage(groundCanvas, 0, 0);
+      }
 
       // Purely visual debris, cracks, rubble & street fires for Stages 2-4
       if (stage >= 2) {
         drawCityDamageDecals(ctx, layout, stage, visualTime);
-      }
-
-      // Ground-level road props (manholes)
-      for (const prop of layout.props) {
-        if (prop.kind === 'manhole') {
-          Prim.drawStreetProp(ctx, prop, config.DEPTH_SCALE, P, stage, visualTime);
-        }
       }
 
       // Depth-sorted 2.5D objects (sorted by ground base y + h)
@@ -92,6 +110,9 @@
       }
 
       if (player && combatState && Game.CombatRenderer) {
+        if (combatState.abilityState) {
+          Game.CombatRenderer.drawAbilityEffects(ctx, combatState.abilityState);
+        }
         if (combatState.pickups) {
           Game.CombatRenderer.drawPickups(ctx, combatState.pickups);
         }
@@ -103,6 +124,10 @@
         }
         if (combatState.pickupEffects) {
           Game.CombatRenderer.drawPickupEffects(ctx, combatState.pickupEffects);
+        }
+        if (combatState.effectsState) {
+          Game.CombatRenderer.drawEffects(ctx, combatState.effectsState);
+          Game.CombatRenderer.drawDamageVignette(ctx, camState, combatState.effectsState.damageVignetteAlpha);
         }
         if (stage >= 3) {
           drawAtmosphereTint(ctx, camState, stage);

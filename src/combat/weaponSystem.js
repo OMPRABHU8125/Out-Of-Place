@@ -97,7 +97,7 @@
       aimLine.hitPoint = closest ? { x: closest.hit.x, y: closest.hit.y } : null;
     }
 
-    function updateProjectiles(dt, targets, solidObstacles, playableBounds, onTargetHit) {
+    function updateProjectiles(dt, targets, solidObstacles, playableBounds, onTargetHit, onObstacleHit) {
       if (dt <= 0) return;
 
       for (let i = 0; i < projectiles.length; i++) {
@@ -126,6 +126,9 @@
           isOutsideBounds(nextX, nextY, playableBounds)
         ) {
           p.active = false;
+          if (typeof onObstacleHit === 'function') {
+            onObstacleHit(p);
+          }
           continue;
         }
 
@@ -141,10 +144,16 @@
         }
       }
 
-      projectiles = projectiles.filter((p) => p.active);
+      let writeIdx = 0;
+      for (let i = 0; i < projectiles.length; i++) {
+        if (projectiles[i].active) {
+          projectiles[writeIdx++] = projectiles[i];
+        }
+      }
+      projectiles.length = writeIdx;
     }
 
-    function update(dt, player, targets, solidObstacles, playableBounds, onTargetHit) {
+    function update(dt, player, targets, solidObstacles, playableBounds, onTargetHit, hooks) {
       if (cooldownTimer > 0) {
         cooldownTimer = Math.max(0, cooldownTimer - dt);
       }
@@ -154,9 +163,19 @@
       if (aimLine.hasTarget && cooldownTimer <= 0) {
         spawnProjectile(aimLine.x1, aimLine.y1, player.aimAngle);
         cooldownTimer = cfg.COOLDOWN;
+        if (hooks && typeof hooks.onShot === 'function') {
+          hooks.onShot(aimLine.x1, aimLine.y1, player.aimAngle);
+        }
       }
 
-      updateProjectiles(dt, targets, solidObstacles, playableBounds, onTargetHit);
+      updateProjectiles(
+        dt,
+        targets,
+        solidObstacles,
+        playableBounds,
+        onTargetHit,
+        hooks && hooks.onObstacleHit
+      );
     }
 
     function reset() {

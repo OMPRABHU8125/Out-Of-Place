@@ -11,13 +11,6 @@
       d: false,
     };
 
-    let keyMapping = {
-      w: 'up',
-      a: 'left',
-      s: 'down',
-      d: 'right',
-    };
-
     const mouse = {
       x: 0,
       y: 0,
@@ -41,18 +34,17 @@
       heldKeys.d = false;
     }
 
-    function setKeyMapping(mapping) {
-      if (!mapping) return;
-      keyMapping = {
-        w: mapping.w,
-        a: mapping.a,
-        s: mapping.s,
-        d: mapping.d,
-      };
-    }
-
     global.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (
+        e.code === 'Space' ||
+        e.code === 'ArrowUp' ||
+        e.code === 'ArrowDown' ||
+        e.code === 'ArrowLeft' ||
+        e.code === 'ArrowRight'
+      ) {
+        e.preventDefault();
+      }
       setKey(e, true);
     });
 
@@ -79,22 +71,14 @@
     mouseTarget.addEventListener('mousemove', updateMouseFromEvent);
 
     return {
-      getMoveVector: function (overrideMapping) {
-        const map = overrideMapping || keyMapping;
+      getMoveVector: function () {
         let x = 0;
         let y = 0;
 
-        const keys = ['w', 'a', 's', 'd'];
-        for (let i = 0; i < keys.length; i++) {
-          const k = keys[i];
-          if (!heldKeys[k]) continue;
-
-          const dir = map[k];
-          if (dir === 'left') x -= 1;
-          else if (dir === 'right') x += 1;
-          else if (dir === 'up') y -= 1;
-          else if (dir === 'down') y += 1;
-        }
+        if (heldKeys.a) x -= 1;
+        if (heldKeys.d) x += 1;
+        if (heldKeys.w) y -= 1;
+        if (heldKeys.s) y += 1;
 
         if (x !== 0 && y !== 0) {
           const inv = 1 / Math.hypot(x, y);
@@ -102,10 +86,6 @@
           y *= inv;
         }
         return { x, y };
-      },
-      setKeyMapping,
-      getKeyMapping: function () {
-        return { ...keyMapping };
       },
       getMouseScreenPosition: function () {
         return {
